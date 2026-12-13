@@ -77,10 +77,10 @@ function Header({ route }: { route: string }) {
     function esc(e: KeyboardEvent) {
       if (e.key === "Escape") clear();
     }
-    window.addEventListener("click", out);
+    window.addEventListener("pointerdown", out);
     window.addEventListener("keydown", esc);
     return () => {
-      window.removeEventListener("click", out);
+      window.removeEventListener("pointerdown", out);
       window.removeEventListener("keydown", esc);
     };
   }, []);
