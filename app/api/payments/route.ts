@@ -10,7 +10,7 @@ async function category(id: string) {
     .bind(id)
     .first<string>("profile");
   const p = entry ? JSON.parse(entry) : initialCats.find((c) => c.id === id);
-  return p?.status === "adopt" && p.virtual ? "virtual" : (p?.status ?? null);
+  return p?.status === "adopt" ? "virtual" : (p?.status ?? null);
 }
 type Config = {
   DB: D1Database;

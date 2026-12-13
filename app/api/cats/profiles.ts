@@ -11,7 +11,6 @@ export const ivy = {
   contact: "+91 84482 81925",
   instagram: "catadoptdelhi",
   status: "adopt",
-  virtual: true,
   bio: "Ivy makes friends with people and other cats. She’s looking for a family who’ll give her a home for good.",
   story:
     "Ivy and her four siblings were barely two months old when I rescued them in North Delhi. An elderly man was about to leave them in a park.\n\nAll four of her siblings found homes. Ivy did too, but her adopter later changed his mind and handed her over to a security guard.\n\nWe managed to get her back. Now I’m looking for a family who’ll love her and never give up on her.",
@@ -39,7 +38,6 @@ export const granger = {
   secondPhone: "+91 98187 80992",
   instagram: "_hey.ray.here_",
   status: "adopt",
-  virtual: false,
   bio: "Granger is a five-month-old tabby looking for a home in New Delhi. Watch him settle in for a little grooming from his ginger friend.",
   images: ["/granger/cover.jpg", "/granger/toy.jpg", "/granger/side.jpg"],
   video: "/granger/friend.mp4",

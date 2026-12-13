@@ -11,6 +11,7 @@ import {
   Pause,
   Play,
   Mail,
+  Phone,
   LocateFixed,
   House,
   Camera,
@@ -19,7 +20,15 @@ import {
   BookOpen,
   Plus,
 } from "lucide-react";
-import { form, photos, position, Cat, guides, wish } from "./content";
+import {
+  thumbnail,
+  form,
+  photos,
+  position,
+  Cat,
+  guides,
+  wish,
+} from "./content";
 import { memories, Timeline, Source } from "./timeline";
 import { Portrait } from "./portrait";
 import { Editor } from "./editor";
@@ -102,15 +111,52 @@ function Header({ route }: { route: string }) {
     </header>
   );
 }
-function Photo({ id }: { id: number | string }) {
-  if (typeof id === "string")
-    return <img className="cat" src={id} alt="Rescue cat" />;
+function Instagram({ label = "" }: { label?: string }) {
+  return (
+    <a
+      className="igProfile"
+      href="https://www.instagram.com/catadoptdelhi/"
+      aria-label="Follow @catadoptdelhi on Instagram"
+      target="_blank"
+      rel="noreferrer"
+    >
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        fill="none"
+        strokeWidth="2"
+        aria-hidden="true"
+      >
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4.2" />
+        <circle cx="17.5" cy="6.7" r="1.15" fill="currentColor" stroke="none" />
+      </svg>
+      {label}@catadoptdelhi
+    </a>
+  );
+}
+function Photo({
+  id,
+  preview = false,
+  alt,
+}: {
+  id: number | string;
+  preview?: boolean;
+  alt?: string;
+}) {
+  const original = typeof id === "number" ? "/" + id + ".jpg" : id;
   return (
     <img
       className="cat"
-      src={"/" + id + ".jpg"}
-      alt={photos[id]}
-      style={{ objectPosition: position[id] }}
+      src={preview ? thumbnail(id) : original}
+      alt={alt || (typeof id === "number" ? photos[id] : "Rescue cat")}
+      style={
+        typeof id === "number" ? { objectPosition: position[id] } : undefined
+      }
+      loading={preview ? "lazy" : "eager"}
+      decoding="async"
     />
   );
 }
@@ -152,7 +198,7 @@ function Hero() {
         >
           <img
             fetchPriority={i === 0 ? "high" : "low"}
-            src={"/" + id + ".jpg"}
+            src={"/previews/hero-" + id + ".webp"}
             alt={photos[id]}
           />
         </div>
@@ -406,10 +452,13 @@ function usePhotoLoop(count: number, all: boolean) {
 }
 
 function Gallery({ all = false }: { all?: boolean }) {
-  const entries = memories(React.useContext(Catalog).profiles);
+  const { profiles } = React.useContext(Catalog);
+  const collection = React.useMemo(() => memories(profiles), [profiles]);
+  const entries = all ? collection : collection.slice(0, 12);
   const gallery = entries.map((e) => e.image);
   function show(i: number) {
     set(i);
+    open(true);
     dialog.current?.showModal();
   }
   const { rail, active, paused, pause, jump } = usePhotoLoop(
@@ -418,6 +467,7 @@ function Gallery({ all = false }: { all?: boolean }) {
   );
   const dialog = useRef<HTMLDialogElement>(null);
   const [n, set] = useState(0);
+  const [opened, open] = useState(false);
   const arrows = (fn: (d: number) => void) => (
     <div className="arrows">
       {[-1, 1].map((d) => (
@@ -444,13 +494,14 @@ function Gallery({ all = false }: { all?: boolean }) {
               ? "These cats found homes. Photos are grouped by the month we shared them on Instagram."
               : "Meet some of the cats who’ve already found their people."}
           </p>
+          <Instagram />
         </div>
         {!all && arrows((d) => jump.current(active + d))}
       </div>
       {all ? (
         <Timeline
           entries={entries}
-          photo={(id) => <Photo id={id} />}
+          photo={(id, alt) => <Photo id={id} alt={alt} preview />}
           show={show}
         />
       ) : (
@@ -465,7 +516,7 @@ function Gallery({ all = false }: { all?: boolean }) {
               }
               onClick={() => show(i % gallery.length)}
             >
-              <Photo id={id} />
+              <Photo id={id} alt={entries[i % entries.length].alt} preview />
             </button>
           ))}
         </div>
@@ -504,6 +555,8 @@ function Gallery({ all = false }: { all?: boolean }) {
       )}
       <dialog
         ref={dialog}
+        onClose={() => open(false)}
+        aria-label="Adopted cat photos"
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current.close();
         }}
@@ -520,11 +573,13 @@ function Gallery({ all = false }: { all?: boolean }) {
           >
             <X />
           </button>
-          <Photo id={gallery[n]} />
-          {entries[n].happyStory && (
+          {opened && (
+            <Photo id={gallery[n]} key={gallery[n]} alt={entries[n]?.alt} />
+          )}
+          {entries[n]?.happyStory && (
             <p className="sharedPhoto">{entries[n].happyStory}</p>
           )}
-          <Source entry={entries[n]} />
+          {entries[n] && <Source entry={entries[n]} />}
           {[10, 11, 12, 13].includes(Number(gallery[n])) && (
             <p className="sharedPhoto">
               Shared with Shivam online. We don’t have more details about this
@@ -618,15 +673,14 @@ function Listing({ kind }: { kind: string }) {
     [msg, tell] = useState("");
   const regular = kind === "adopt",
     virtual = kind === "virtual";
-  const real = React.useContext(Catalog).profiles.filter(
-    (c) => c.status === kind || (virtual && c.status === "adopt" && c.virtual),
+  const group = React.useContext(Catalog).profiles.filter(
+    (c) => c.status === kind || (virtual && c.status === "adopt"),
   );
-  const group = real,
-    shown = group.filter((c) =>
-      coords
-        ? c.coords && distance(coords, c.coords) <= 10
-        : !place || place === c.location,
-    );
+  const shown = group.filter((c) =>
+    coords
+      ? c.coords && distance(coords, c.coords) <= 10
+      : !place || place === c.location,
+  );
   if (group.length === 1 && (regular || virtual))
     return <Portrait key={group[0].id} cat={group[0]} virtual={virtual} solo />;
   if (!group.length)
@@ -711,6 +765,7 @@ function Listing({ kind }: { kind: string }) {
             ? "Sponsor one cat for ₹3,000 a month. A foster family provides the home. You help with meals, litter and everyday care."
             : "Follow a rescue’s veterinary care and help cover the bill."}
       </Title>
+      {virtual && <Instagram />}
       {regular && (
         <div className="filters">
           <select
@@ -743,6 +798,7 @@ function Listing({ kind }: { kind: string }) {
           <a href="#process" className="under">
             How adoption works
           </a>
+          <Instagram />
         </div>
       )}
       {msg && <p role="status">{msg}</p>}
@@ -756,7 +812,7 @@ function Listing({ kind }: { kind: string }) {
         {shown.map((c) => (
           <a href={(virtual ? "#sponsor/" : "#cat/") + c.id} key={c.id}>
             <div className={"cardImage " + c.id}>
-              <Photo id={c.image} />
+              <Photo id={c.image} preview />
               {(regular || virtual) && c.images && c.images.length > 1 && (
                 <span>
                   <Camera size={16} />
@@ -774,7 +830,9 @@ function Listing({ kind }: { kind: string }) {
                 : ""}
             </p>
             {(regular || virtual) && (
-              <span className="meetLink">Meet {c.name}</span>
+              <span className="meetLink">
+                {virtual ? "Sponsor" : "Meet"} {c.name}
+              </span>
             )}
             {c.goal && <Progress cat={c} />}
           </a>
@@ -855,6 +913,7 @@ function Info({ route }: { route: string }) {
           <Camera />
           Happy tails
         </a>
+        <Instagram label="Follow " />
       </>,
     ],
     foster: [
@@ -964,14 +1023,11 @@ function Page({ route, id }: { route: string; id: string }) {
               cat.
             </p>
             <div className="mail">
-              <a href="tel:+918448281925">+91 84482 81925</a>
-              <a
-                href="https://www.instagram.com/catadoptdelhi/"
-                target="_blank"
-                rel="noreferrer"
-              >
-                @catadoptdelhi
+              <a href="tel:+918448281925">
+                <Phone />
+                +91 84482 81925
               </a>
+              <Instagram />
               <a href="mailto:catadoptdelhi@gmail.com">
                 <Mail />
                 catadoptdelhi@gmail.com
@@ -1021,7 +1077,7 @@ function Page({ route, id }: { route: string; id: string }) {
     case "treatment":
       return <Listing kind={route} />;
     case "sponsor":
-      return cat && (cat.virtual || cat.status === "virtual") ? (
+      return cat && (cat.status === "adopt" || cat.status === "virtual") ? (
         <Portrait cat={cat} virtual />
       ) : (
         <Listing kind="virtual" />
@@ -1037,9 +1093,7 @@ function Page({ route, id }: { route: string; id: string }) {
         </div>
       );
     case "donate":
-      return id &&
-        id !== "surgery" &&
-        (!cat || (cat.status === "adopt" && !cat.virtual)) ? (
+      return id && id !== "surgery" && !cat ? (
         <div className="wrap block">This appeal is unavailable.</div>
       ) : (
         <Donate cat={cat} surgery={id === "surgery"} />
@@ -1078,7 +1132,7 @@ export default function App() {
       })
       .catch(() => update({ profiles: [], editor: false }));
   }, []);
-  const [hash, set] = useState("home");
+  const [hash, set] = useState("");
   useEffect(() => {
     function change() {
       if (location.search === "?admin=1")
@@ -1096,9 +1150,10 @@ export default function App() {
       <Header route={route} />
       <main key={hash}>
         <Catalog.Provider value={catalog || { profiles: [], editor: false }}>
-          {!catalog &&
-          (id ||
-            ["manage", "adopt", "virtual", "treatment"].includes(route)) ? (
+          {!hash ||
+          (!catalog &&
+            (id ||
+              ["manage", "adopt", "virtual", "treatment"].includes(route))) ? (
             <div className="wrap block">Loading…</div>
           ) : (
             <Page route={route} id={id} />
@@ -1110,6 +1165,7 @@ export default function App() {
           <div>
             <Logo />
             <p>Independent cat rescue in Delhi</p>
+            <Instagram />
             <a href="#manage">
               {catalog?.editor ? "Manage cats" : "Admin sign in"}
             </a>

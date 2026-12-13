@@ -1,7 +1,9 @@
+import instagram from "./archive.json";
 import { Camera } from "lucide-react";
 import { Cat, adoptedPhotos, photos } from "./content";
 export type Memory = {
   image: string | number;
+  alt?: string;
   posted?: string;
   post?: string;
   happyStory?: string;
@@ -26,9 +28,16 @@ export function memories(profiles: Cat[]): Memory[] {
         : undefined,
     };
   });
-  return [...profiles.filter((c) => c.status === "adopted"), ...archive].sort(
-    (a, b) => (b.posted || "").localeCompare(a.posted || ""),
-  );
+  return [
+    ...profiles.filter((c) => c.status === "adopted"),
+    ...archive,
+    ...instagram.map(([image, posted, post, alt]) => ({
+      image,
+      posted,
+      post,
+      alt,
+    })),
+  ].sort((a, b) => (b.posted || "").localeCompare(a.posted || ""));
 }
 function monthLabel(month?: string) {
   if (!month) return "More happy tails";
@@ -58,7 +67,7 @@ export function Timeline({
 }: {
   entries: Memory[];
   show: (i: number) => void;
-  photo: (id: number | string) => React.ReactNode;
+  photo: (id: number | string, alt?: string) => React.ReactNode;
 }) {
   const months = [...new Set(entries.map((item) => item.posted || ""))];
   return (
@@ -76,11 +85,12 @@ export function Timeline({
                       onClick={() => show(i)}
                       aria-label={
                         "Enlarge " +
-                        (photos[Number(item.image)] ||
+                        (item.alt ||
+                          photos[Number(item.image)] ||
                           "adopted cat photo " + (i + 1))
                       }
                     >
-                      {photo(item.image)}
+                      {photo(item.image, item.alt)}
                     </button>
                     {item.happyStory && <p>{item.happyStory}</p>}
                     <Source entry={item} />

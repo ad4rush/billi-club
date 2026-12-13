@@ -1,16 +1,23 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { Cat } from "./content";
-async function compress(photo: File) {
+async function compress(photo: File, preview = false) {
   const img = await createImageBitmap(photo);
   const canvas = document.createElement("canvas");
-  const ratio = Math.min(1, 1200 / Math.max(img.width, img.height));
+  const ratio = Math.min(
+    1,
+    (preview ? 480 : 1200) / Math.max(img.width, img.height),
+  );
   canvas.width = img.width * ratio;
   canvas.height = img.height * ratio;
   canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
   img.close();
   return new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject()), "image/jpeg", 0.82),
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject()),
+      "image/jpeg",
+      preview ? 0.69 : 0.82,
+    ),
   );
 }
 export function Editor({ profiles }: { profiles: Cat[] }) {
@@ -49,6 +56,11 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
         }
         const key = "file" + i;
         data.set(key, await compress(picture.file), "photo.jpg");
+        data.set(
+          key + "-preview",
+          await compress(picture.file, true),
+          "preview.jpg",
+        );
         order.push(key);
       }
       data.set("order", JSON.stringify(order));
@@ -60,7 +72,6 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
           post: String(form.get("post") || "")
             .trim()
             .split(/[?#]/)[0],
-          virtual: status === "adopt" && form.has("virtual"),
           coords:
             form.get("lat") && form.get("lng")
               ? [Number(form.get("lat")), Number(form.get("lng"))]
@@ -125,9 +136,9 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
               value={status}
               onChange={(e) => change(e.target.value)}
             >
-              <option value="adopt">Adoption</option>
+              <option value="adopt">Adoption and virtual adoption</option>
               <option value="adopted">Happy tails</option>
-              <option value="virtual">Virtual adoption</option>
+              <option value="virtual">Virtual adoption only</option>
               <option value="treatment">Treatment fundraiser</option>
               <option value="hidden">Hidden from listings</option>
             </select>
@@ -145,16 +156,7 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
               />
             </label>
           )}
-          {status === "adopt" && (
-            <label className="dual">
-              <input
-                type="checkbox"
-                name="virtual"
-                defaultChecked={c?.virtual}
-              />
-              Also offer virtual adoption
-            </label>
-          )}
+
           <label>
             Add photos (up to 20)
             <input

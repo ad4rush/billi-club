@@ -110,8 +110,7 @@ function UPI({ total, purpose }: { total: number; purpose: string }) {
   );
 }
 export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
-  const virtual =
-      cat?.status === "virtual" || (cat?.status === "adopt" && !!cat.virtual),
+  const virtual = cat?.status === "virtual" || cat?.status === "adopt",
     fixed = surgery || virtual;
   const [monthly, month] = useState(false),
     [amount, change] = useState(fixed ? (surgery ? "4500" : "3000") : "250"),

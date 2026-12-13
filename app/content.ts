@@ -1,3 +1,8 @@
+export function thumbnail(id: number | string) {
+  const file = typeof id === "number" ? "/" + id + ".jpg" : id;
+  if (file.startsWith("/api/cats?")) return file + "&preview=1";
+  return "/previews" + file.replace(/\.[^.]+$/, ".webp");
+}
 export const wish =
   "https://www.amazon.in/hz/wishlist/ls/OSH1K2BOCLSG?ref_=wl_share";
 export function form(foster = false, name = "") {
@@ -51,7 +56,6 @@ export type Cat = {
   sex: string;
   location: string;
   coords?: [number, number];
-  virtual?: boolean;
   story?: string;
   images?: string[];
   dewormed?: string;

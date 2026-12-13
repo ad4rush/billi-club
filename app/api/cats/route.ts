@@ -41,8 +41,14 @@ export async function GET(req: Request) {
     asset = params.get("asset");
   const editor = await canManage(req);
   if (id) {
+    const field =
+      params.get("preview") === "1"
+        ? "COALESCE(p.thumbnail, p.photo)"
+        : "p.photo";
     const sql = asset
-      ? "SELECT p.photo FROM cat_photos p JOIN cats c ON p.cat_id=c.id WHERE c.id=? AND p.id=?"
+      ? "SELECT " +
+        field +
+        " AS photo FROM cat_photos p JOIN cats c ON p.cat_id=c.id WHERE c.id=? AND p.id=?"
       : "SELECT c.photo FROM cats c WHERE c.id=?";
     const img = await DB.prepare(
       sql +
@@ -92,7 +98,6 @@ export async function GET(req: Request) {
 }
 const short = z.string().trim().max(100).default("");
 const schema = z.object({
-  virtual: z.boolean().default(false),
   name: z.string().trim().min(1).max(100),
   bio: z.string().trim().max(2500).default(""),
   story: z.string().trim().max(5000).default(""),
@@ -136,7 +141,7 @@ export async function POST(req: Request) {
     req.headers.get("origin") !== new URL(req.url).origin
   )
     return json({}, 403);
-  if (Number(req.headers.get("content-length")) > 20000000)
+  if (Number(req.headers.get("content-length")) > 23000000)
     return json({}, 413);
   const form = await req.formData();
   const input = String(form.get("id") || ""),
@@ -184,13 +189,25 @@ export async function POST(req: Request) {
       file.size > 950000
     )
       return json({}, 400);
+    const thumbnail = form.get(item + "-preview");
+    if (
+      thumbnail &&
+      (!(thumbnail instanceof File) ||
+        thumbnail.type !== "image/jpeg" ||
+        thumbnail.size > 160000 ||
+        !thumbnail.size)
+    )
+      return json({}, 400);
     const key = crypto.randomUUID();
     images.push("/api/cats?photo=" + id + "&asset=" + key);
     writes.push(
-      DB.prepare("INSERT INTO cat_photos (id,cat_id,photo) VALUES(?,?,?)").bind(
+      DB.prepare(
+        "INSERT INTO cat_photos (id,cat_id,photo,thumbnail) VALUES(?,?,?,?)",
+      ).bind(
         key,
         id,
         await file.arrayBuffer(),
+        thumbnail instanceof File ? await thumbnail.arrayBuffer() : null,
       ),
     );
   }

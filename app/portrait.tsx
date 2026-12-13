@@ -10,7 +10,7 @@ import {
   Expand,
   PawPrint,
 } from "lucide-react";
-import { Cat, form } from "./content";
+import { Cat, form, thumbnail } from "./content";
 
 export function Portrait({
   cat,
@@ -23,17 +23,19 @@ export function Portrait({
 }) {
   const images = cat.images?.length ? cat.images : [String(cat.image)];
   const [current, choose] = useState(0);
+  const [expanded, expand] = useState(false);
   const viewer = useRef<HTMLDialogElement>(null),
     rail = useRef<HTMLDivElement>(null);
   const touch = useRef<number | null>(null);
   const multi = images.length > 1;
-  const sponsorable = cat.status === "virtual" || cat.virtual;
+
   const ig = cat.instagram?.replace(/^@/, "");
   function cycle(step: number) {
     choose((i) => (i + step + images.length) % images.length);
   }
   function zoom(n: number) {
     choose(n);
+    expand(true);
     viewer.current?.showModal();
   }
   const swipe = {
@@ -112,7 +114,7 @@ export function Portrait({
                   aria-label={"Show photo " + (i + 1)}
                   onClick={() => choose(i)}
                 >
-                  <img src={photo} alt="" />
+                  <img src={thumbnail(photo)} alt="" />
                 </button>
               ))}
             </div>
@@ -178,7 +180,7 @@ export function Portrait({
             <a href={"#cat/" + cat.id} className="other">
               Interested in bringing {cat.name} home?
             </a>
-          ) : !virtual && sponsorable ? (
+          ) : !virtual ? (
             <a href={"#sponsor/" + cat.id} className="other">
               Support {cat.name} through virtual adoption
             </a>
@@ -191,10 +193,12 @@ export function Portrait({
             <h2>Meet {cat.name} on video</h2>
             <video
               src={cat.video}
+              autoPlay
+              loop
               controls
               playsInline
               muted
-              preload="metadata"
+              preload="auto"
               aria-label={cat.name + " being groomed by another cat"}
             />
           </article>
@@ -273,7 +277,7 @@ export function Portrait({
                 aria-label={"Enlarge gallery photo " + (i + 1)}
                 onClick={() => zoom(i)}
               >
-                <img loading="lazy" src={photo} alt={cat.name} />
+                <img loading="lazy" src={thumbnail(photo)} alt={cat.name} />
               </button>
             ))}
           </div>
@@ -286,6 +290,7 @@ export function Portrait({
       )}
       <dialog
         ref={viewer}
+        onClose={() => expand(false)}
         aria-label={cat.name + " photos"}
         onClick={(e) => {
           if (e.target === viewer.current) viewer.current.close();
@@ -300,7 +305,9 @@ export function Portrait({
           >
             <X />
           </button>
-          <img src={images[current]} alt={cat.name} className="cat" />
+          {expanded && (
+            <img src={images[current]} alt={cat.name} className="cat" />
+          )}
           <div className="between">
             <strong>
               {cat.name} · {current + 1} / {images.length}

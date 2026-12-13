@@ -1735,16 +1735,7 @@ h2 {
   margin: 4px 0;
   display: block;
 }
-.manage label.dual {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.manage .dual input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--red);
-}
+
 @media (max-width: 840px) {
   .meet,
   .storyGrid {
@@ -1995,5 +1986,41 @@ h2 {
   }
   .monthGrid article:first-child:nth-last-child(3) .frame {
     aspect-ratio: 1.35;
+  }
+}
+.igProfile,
+footer a.igProfile:not(.logo) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  font-weight: 600;
+  line-height: 1.4;
+  margin-top: 14px;
+}
+.igProfile:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.filters .igProfile {
+  margin-top: 0;
+}
+.gallery .igProfile {
+  font-size: 1rem;
+}
+.timeline .frame,
+.rail .frame {
+  background: var(--cream);
+}
+.monthGrid {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 490px;
+}
+.gallery .viewer .cat {
+  animation: appear 0.22s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery .viewer .cat {
+    animation: none;
   }
 }
