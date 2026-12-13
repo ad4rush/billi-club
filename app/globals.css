@@ -653,7 +653,7 @@ details p {
     font-size: 1rem;
   }
 }
-@media (max-width: 870px) {
+@media (max-width: 960px) {
   .hamburger {
     display: grid;
     padding: 7px;

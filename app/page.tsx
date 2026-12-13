@@ -79,6 +79,7 @@ function Header({ route }: { route: string }) {
         <nav className={open ? "show" : ""}>
           {[
             ["adopt", "Adopt & foster"],
+            ["options", "Ways to help"],
             ["about", "Our story"],
             ["care", "Cat care"],
             ["contact", "Contact"],
@@ -91,7 +92,6 @@ function Header({ route }: { route: string }) {
               {label}
             </a>
           ))}
-          {open && <a href="#options">Ways to help</a>}
         </nav>
         <a className="btn orange small" href="#donate">
           <Heart size={19} strokeWidth={2.5} /> Donate
