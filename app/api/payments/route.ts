@@ -111,7 +111,7 @@ export async function POST(request: Request) {
   const valid =
     id === "general" ||
     (id === "surgery" && !monthly && base === 4500) ||
-    (status === "virtual" && monthly && base === 3000) ||
+    (status === "virtual" && base === 3000) ||
     (status === "treatment" && !monthly);
   if (
     !valid ||

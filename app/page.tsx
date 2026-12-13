@@ -8,7 +8,9 @@ import {
   ChevronRight,
   Menu,
   X,
-  MapPin,
+  Pause,
+  Play,
+  Mail,
   LocateFixed,
   House,
   Camera,
@@ -22,39 +24,20 @@ import {
   photos,
   adoptedPhotos as archive,
   position,
-  cats as samples,
   Cat,
   guides,
   wish,
 } from "./content";
 import { Editor } from "./editor";
 import { Donate, Progress } from "./support";
-const Catalog = React.createContext<{ profiles: Cat[]; editor: boolean }>({
+const Catalog = React.createContext<{
+  profiles: Cat[];
+  editor: boolean;
+  signedIn?: boolean;
+}>({
   profiles: [],
   editor: false,
 });
-const menus = [
-  [
-    "Adopt",
-    [
-      ["adopt", "Adopt a cat"],
-      ["foster", "Foster a cat"],
-      ["virtual", "Virtual adoption"],
-      ["process", "How adoption works"],
-      ["happy", "Happy tails"],
-    ],
-  ],
-  [
-    "Ways to help",
-    [
-      ["donate", "Donate"],
-      ["supplies", "Supplies & wishlist"],
-      ["surgery", "Sponsor a spay / neuter"],
-      ["treatment", "Treatment fundraisers"],
-      ["virtual", "Virtual adoption"],
-    ],
-  ],
-] as const;
 function Logo() {
   return (
     <a className="logo" href="#home">
@@ -64,11 +47,9 @@ function Logo() {
   );
 }
 function Header({ route }: { route: string }) {
-  const [menu, set] = useState(""),
-    [open, toggle] = useState(false);
+  const [open, toggle] = useState(false);
   useEffect(() => {
     function clear() {
-      set("");
       toggle(false);
     }
     function out(e: Event) {
@@ -86,9 +67,9 @@ function Header({ route }: { route: string }) {
   }, []);
   return (
     <header
+      className={route === "home" ? "over" : ""}
       onClick={(e) => {
         if ((e.target as HTMLElement).closest("a")) {
-          set("");
           toggle(false);
         }
       }}
@@ -96,35 +77,21 @@ function Header({ route }: { route: string }) {
       <div className="wrap bar">
         <Logo />
         <nav className={open ? "show" : ""}>
-          <a className={route === "home" ? "active" : ""} href="#home">
-            Home
-          </a>
-          {menus.map(([label, items]) => (
-            <div key={label} className="drop">
-              <button
-                aria-expanded={menu === label}
-                className={items.some(([id]) => id === route) ? "active" : ""}
-                onClick={() => set(menu === label ? "" : label)}
-              >
-                {label} <ChevronDown size={16} />
-              </button>
-              {menu === label && (
-                <div className="dropdown">
-                  {items.map(([id, title]) => (
-                    <a href={"#" + id} key={id}>
-                      {title}
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
+          {[
+            ["adopt", "Adopt & foster"],
+            ["about", "Our story"],
+            ["care", "Cat care"],
+            ["contact", "Contact"],
+          ].map(([id, label]) => (
+            <a
+              key={id}
+              aria-current={route === id ? "page" : undefined}
+              href={"#" + id}
+            >
+              {label}
+            </a>
           ))}
-          <a className={route === "care" ? "active" : ""} href="#care">
-            Cat care
-          </a>
-          <a className={route === "about" ? "active" : ""} href="#about">
-            About us
-          </a>
+          {open && <a href="#options">Ways to help</a>}
         </nav>
         <a className="btn orange small" href="#donate">
           <Heart size={19} strokeWidth={2.5} /> Donate
@@ -153,63 +120,178 @@ function Photo({ id }: { id: number | string }) {
     />
   );
 }
+const slides = [6, 7, 1];
 function Hero() {
+  const [current, show] = useState(0),
+    [paused, pause] = useState(false);
+  const touch = useRef(0);
+  useEffect(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (reduced.matches) pause(true);
+  }, []);
+  useEffect(() => {
+    if (paused) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) show((i) => (i + 1) % slides.length);
+    }, 8500);
+    return () => clearInterval(timer);
+  }, [paused]);
+  function choose(i: number) {
+    show((i + slides.length) % slides.length);
+    pause(true);
+  }
   return (
-    <section className="hero">
-      <div className="wrap intro">
-        <div className="pitch">
+    <section
+      className="scene"
+      aria-label="Adopted cats in their new homes"
+      onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
+      onTouchEnd={(e) => {
+        const dx = e.changedTouches[0].clientX - touch.current;
+        if (Math.abs(dx) > 70) choose(current + (dx > 0 ? -1 : 1));
+      }}
+    >
+      {slides.map((id, i) => (
+        <div
+          className={"slide slide" + id + (current === i ? " now" : "")}
+          key={id}
+          aria-hidden={i !== current}
+        >
+          <img
+            fetchPriority={i === 0 ? "high" : "low"}
+            src={"/" + id + ".jpg"}
+            alt={photos[id]}
+          />
+        </div>
+      ))}
+      <div className="wrap sceneInner">
+        <div className="message">
           <h1>
-            Every cat
+            Until they find
             <br />
-            deserves a<br />
-            <em>loving home.</em>
+            <em>a home.</em>
           </h1>
           <p>
-            We’re an independent rescue helping cats in Delhi find loving
-            families and get the care they need.
+            Help rescued cats in Delhi get the meals and vet care they need
+            while they wait for a family.
           </p>
-          <div className="actions">
-            <a className="btn orange" href="#adopt">
-              <PawPrint size={21} fill="currentColor" />
-              Adopt a cat
-            </a>
-            <a className="btn outline" href="#virtual">
-              <Heart size={21} />
-              Adopt virtually
-            </a>
-          </div>
-        </div>
-        <div className="art">
-          <div className="blob"></div>
-          <a href="#happy" className="polaroid">
-            <i />
-            <Photo id={7} />
-            <div>
-              Happily adopted! <Heart fill="currentColor" size={26} />
-            </div>
+          <a className="btn gift" href="#donate">
+            <Heart size={21} />
+            Support a cat
           </a>
-          <svg aria-hidden="true" className="sketch heart" viewBox="0 0 104 95">
-            <path d="M88 81C-8 49 5 -15 42 14Q55 23 59 44C69 -7 128 6 85 76L80 86" />
-          </svg>
-          <svg aria-hidden="true" className="sketch rays" viewBox="0 0 90 90">
-            <path d="M18 44L30 8M40 59L75 28M53 79L85 71" />
-          </svg>
-          <svg aria-hidden="true" className="sketch loop" viewBox="0 0 134 120">
-            <path d="M5 29C77 41 122 106 80 108C37 111 47 47 121 13m-29 0 31 -3 -11 32" />
-          </svg>
+        </div>
+        <div className="film">
+          <div className="controls">
+            <button
+              className="pause"
+              onClick={() => pause(!paused)}
+              aria-label={paused ? "Play slideshow" : "Pause slideshow"}
+            >
+              {paused ? (
+                <Play size={15} fill="currentColor" />
+              ) : (
+                <Pause size={15} fill="currentColor" />
+              )}
+            </button>
+            {slides.map((id, i) => (
+              <button
+                aria-label={"Show photo " + (i + 1)}
+                aria-pressed={i === current}
+                className="track"
+                key={id}
+                onClick={() => choose(i)}
+              >
+                <span />
+              </button>
+            ))}
+          </div>
+          <a href="#happy" className="caption">
+            <PawPrint size={18} /> Happily adopted
+          </a>
         </div>
       </div>
-      <svg
-        preserveAspectRatio="none"
-        className="wave"
-        viewBox="0 0 1440 60"
-        aria-hidden="true"
-      >
-        <path d="M0 26Q180 60 370 33T720 26T1080 29T1440 22V60H0Z" />
-      </svg>
     </section>
   );
 }
+function HomeStory() {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          el.classList.add("seen");
+          io.disconnect();
+        }
+      },
+      { threshold: 0.12 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <section ref={ref} className="wrap chapter">
+      <div>
+        <h2>
+          Room for <em>one more?</em>
+        </h2>
+        <p>
+          A quiet corner can be a temporary home. A lap on the sofa could be a
+          permanent one.
+        </p>
+      </div>
+      <div className="actions">
+        <a href="#adopt" className="btn dark">
+          Adopt or foster
+        </a>
+        <a className="under" href="#options">
+          Other ways to help
+        </a>
+      </div>
+    </section>
+  );
+}
+function Options() {
+  return (
+    <div className="wrap block narrow">
+      <h1>Ways to help</h1>
+      <div className="choices">
+        {[
+          [
+            "donate",
+            "Give once",
+            "Choose an amount for meals, litter and vet visits.",
+          ],
+          ["supplies", "Send supplies", "Pick food from the Amazon wishlist."],
+          [
+            "virtual",
+            "Adopt virtually",
+            "Sponsor a cat in foster care for ₹3,000 a month.",
+          ],
+          [
+            "surgery",
+            "Sponsor a surgery",
+            "Cover one spay or neuter for ₹4,500.",
+          ],
+          [
+            "treatment",
+            "Treatment funds",
+            "See open appeals for veterinary care.",
+          ],
+        ].map(([url, label, desc]) => (
+          <a key={url} href={"#" + url}>
+            <div>
+              <h3>{label}</h3>
+              <p>{desc}</p>
+            </div>
+            <ChevronRight />
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Gallery({ all = false }: { all?: boolean }) {
   const gallery = [
     ...React.useContext(Catalog)
@@ -232,7 +314,9 @@ function Gallery({ all = false }: { all?: boolean }) {
           : dir === -1 && el.scrollLeft <= 1
             ? el.scrollWidth
             : el.scrollLeft + dir * step,
-      behavior: "smooth",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
     });
   }
   const arrows = (fn: (d: number) => void) => (
@@ -301,38 +385,6 @@ function Gallery({ all = false }: { all?: boolean }) {
           </div>
         </div>
       </dialog>
-    </section>
-  );
-}
-function Stories() {
-  return (
-    <section className="wrap block">
-      <h2>Make room for a cat</h2>
-      <div className="grid routes">
-        {(
-          [
-            ["adopt", 8, "Adopt a cat", "Give a rescue a permanent home."],
-            [
-              "foster",
-              4,
-              "Become a foster",
-              "Offer a safe place while a cat waits for a family.",
-            ],
-            [
-              "virtual",
-              3,
-              "Adopt virtually",
-              "Cover food, litter and daily care from afar.",
-            ],
-          ] as const
-        ).map(([href, id, title, text]) => (
-          <a key={href} href={"#" + href}>
-            <Photo id={id} />
-            <h3>{title}</h3>
-            <p>{text}</p>
-          </a>
-        ))}
-      </div>
     </section>
   );
 }
@@ -414,11 +466,55 @@ function Listing({ kind }: { kind: string }) {
   const real = React.useContext(Catalog).profiles.filter(
     (c) => c.status === kind,
   );
-  const group = real.length ? real : samples.filter((c) => c.status === kind),
+  const group = real,
     shown = group.filter((c) =>
       coords
         ? distance(coords, c.coords) <= 10
         : !place || place === c.location,
+    );
+  if (!group.length)
+    return (
+      <div className="wrap block split empty">
+        <div>
+          <h1>
+            {regular
+              ? "Welcome a cat"
+              : virtual
+                ? "Virtual adoption"
+                : "Treatment funds"}
+          </h1>
+          <p>
+            {regular
+              ? "Tell us about your home and we’ll help you find a match in Delhi. Choose adoption for a permanent home or foster while a cat waits for one."
+              : virtual
+                ? "₹3,000 a month helps a foster family cover meals, litter and daily care for one cat. Email Shivam to find a match and arrange support."
+                : "There are no open appeals right now. You can still help cover routine vet visits with a gift to the rescue."}
+          </p>
+          {regular ? (
+            <>
+              <div className="actions">
+                <Apply />
+                <Apply foster />
+              </div>
+              <a className="under more" href="#process">
+                How adoption works
+              </a>
+            </>
+          ) : virtual ? (
+            <a
+              className="btn orange"
+              href="mailto:catadoptdelhi@gmail.com?subject=Virtual%20adoption"
+            >
+              Ask about sponsorship
+            </a>
+          ) : (
+            <a href="#donate" className="btn orange">
+              Support the rescue
+            </a>
+          )}
+        </div>
+        <Photo id={regular ? 8 : virtual ? 2 : 5} />
+      </div>
     );
   function near() {
     if (coords) {
@@ -487,15 +583,6 @@ function Listing({ kind }: { kind: string }) {
         </div>
       )}
       {msg && <p role="status">{msg}</p>}
-      {group.some((c) => c.sample) && (
-        <p className="notice">
-          {regular
-            ? "Sample profiles only. These cats are already adopted. Use the form for current matches."
-            : virtual
-              ? "Sample sponsorships only. These cats have already found homes."
-              : "Example appeal only. No donations are being collected for this case."}
-        </p>
-      )}
       <div className="grid routes">
         {shown.map((c) => (
           <a href={"#cat/" + c.id} key={c.id}>
@@ -689,17 +776,59 @@ function Care() {
   );
 }
 function Page({ route, id }: { route: string; id: string }) {
-  const { profiles, editor } = React.useContext(Catalog);
-  const cat = [...profiles, ...samples].find(
+  const { profiles, editor, signedIn } = React.useContext(Catalog);
+  const cat = profiles.find(
     (c) => c.id === id && c.status !== "adopted" && c.status !== "hidden",
   );
   switch (route) {
+    case "contact":
+      return (
+        <div className="wrap block split empty">
+          <div>
+            <h1>Contact us</h1>
+            <p>
+              For adoptions, fostering or questions about a gift, email Shivam
+              in Delhi.
+            </p>
+            <div className="mail">
+              <a href="mailto:catadoptdelhi@gmail.com">
+                <Mail />
+                catadoptdelhi@gmail.com
+              </a>
+            </div>
+            <a href="#adopt" className="under">
+              Adoption and foster applications
+            </a>
+          </div>
+          <Photo id={3} />
+        </div>
+      );
+    case "options":
+      return <Options />;
     case "manage":
       return editor ? (
         <Editor profiles={profiles} />
       ) : (
         <div className="wrap block">
-          Only the signed-in site owner can manage profiles.
+          <h1>Manage cats</h1>
+          <p>
+            {signedIn
+              ? "This account can’t manage listings. Switch to an authorised account."
+              : "Sign in with your authorised ChatGPT account to manage cats and fundraisers."}
+          </p>
+          <div className="actions">
+            <a
+              target="_top"
+              href={
+                signedIn
+                  ? "/signout-with-chatgpt?return_to=%2F%3Fadmin%3D1"
+                  : "/signin-with-chatgpt?return_to=%2F%3Fadmin%3D1"
+              }
+              className="btn orange"
+            >
+              {signedIn ? "Sign out" : "Sign in with ChatGPT"}
+            </a>
+          </div>
         </div>
       );
     case "adopt":
@@ -733,27 +862,8 @@ function Page({ route, id }: { route: string; id: string }) {
       return (
         <>
           <Hero />
+          <HomeStory />
           <Gallery />
-          <Stories />
-          <section className="support">
-            <div className="wrap">
-              <h2>Help beyond adoption</h2>
-              <div className="actions">
-                <a href="#supplies" className="btn outline">
-                  <ShoppingBag />
-                  Amazon wishlist
-                </a>
-                <a className="btn outline" href="#treatment">
-                  <Stethoscope />
-                  Treatment funds
-                </a>
-                <a className="btn outline" href="#surgery">
-                  <Heart />
-                  Sponsor a surgery
-                </a>
-              </div>
-            </div>
-          </section>
         </>
       );
   }
@@ -762,6 +872,7 @@ export default function App() {
   const [catalog, update] = useState<{
     profiles: Cat[];
     editor: boolean;
+    signedIn?: boolean;
   } | null>(null);
   useEffect(() => {
     fetch("/api/cats")
@@ -775,6 +886,8 @@ export default function App() {
   const [hash, set] = useState("home");
   useEffect(() => {
     function change() {
+      if (location.search === "?admin=1")
+        history.replaceState(null, "", "/#manage");
       set(location.hash.slice(1) || "home");
       window.scrollTo(0, 0);
     }
@@ -800,31 +913,24 @@ export default function App() {
           <div>
             <Logo />
             <p>Independent cat rescue in Delhi</p>
-            {catalog?.editor && (
-              <a className="under" href="#manage">
-                Manage cats
-              </a>
-            )}
-          </div>
-          <div>
-            <a href="#adopt">Adopt a cat</a>
-            <a href="#foster">Foster a cat</a>
-            <a href="#virtual">Virtual adoption</a>
-            <a href="#process">Adoption process</a>
-          </div>
-          <div>
-            <a href="#donate">Donate</a>
-            <a href="#supplies">Supplies</a>
-            <a href="#surgery">Spay & neuter</a>
-            <a href="#treatment">Treatment funds</a>
-          </div>
-          <div>
-            <a href="#about">About us</a>
-            <a href="#happy">Happy tails</a>
-            <a href="#care">Cat care guides</a>
-            <a href={form()} target="_blank" rel="noreferrer">
-              Application form
+            <a href="#manage">
+              {catalog?.editor ? "Manage cats" : "Admin sign in"}
             </a>
+          </div>
+          <div>
+            <a href="#adopt">Adopt & foster</a>
+            <a href="#virtual">Virtual adoption</a>
+            <a href="#happy">Happy tails</a>
+          </div>
+          <div>
+            <a href="#options">Ways to help</a>
+            <a href="#supplies">Wishlist</a>
+            <a href="#donate">Donate</a>
+          </div>
+          <div>
+            <a href="#about">Our story</a>
+            <a href="#care">Cat care</a>
+            <a href="#contact">Contact us</a>
           </div>
         </div>
       </footer>

@@ -6,12 +6,14 @@ const json = (value: unknown, status = 200) =>
     status,
     headers: { "Cache-Control": "private, no-store" },
   });
-async function owner(req: Request) {
+async function canManage(req: Request) {
   const email = req.headers
     .get("oai-authenticated-user-email")
     ?.trim()
     .toLowerCase();
-  if (!email) return false;
+  if (!email || !req.headers.get("oai-authenticated-user-id")) return false;
+  if (["adarsh22024@iiitd.ac.in", "catadoptdelhi@gmail.com"].includes(email))
+    return true;
   const digest = await crypto.subtle.digest(
     "SHA-256",
     new TextEncoder().encode(email),
@@ -26,7 +28,11 @@ async function owner(req: Request) {
 export async function GET(req: Request) {
   const id = new URL(req.url).searchParams.get("photo");
   if (id) {
-    const img = await DB.prepare("SELECT photo FROM cats WHERE id=?")
+    const img = await DB.prepare(
+      (await canManage(req))
+        ? "SELECT photo FROM cats WHERE id=?"
+        : "SELECT photo FROM cats WHERE id=? AND json_extract(profile,'$.status') != 'hidden'",
+    )
       .bind(id)
       .first<ArrayBuffer>("photo");
     return img
@@ -34,12 +40,12 @@ export async function GET(req: Request) {
           headers: {
             "Content-Type": "image/jpeg",
             "X-Content-Type-Options": "nosniff",
-            "Cache-Control": "private, max-age=60",
+            "Cache-Control": "private, no-store",
           },
         })
       : json({}, 404);
   }
-  const editor = await owner(req);
+  const editor = await canManage(req);
   const result = await DB.prepare(
     "SELECT id,profile,edited FROM cats ORDER BY edited DESC",
   ).all<{ id: string; profile: string; edited: number }>();
@@ -51,6 +57,7 @@ export async function GET(req: Request) {
   }));
   return json({
     editor,
+    signedIn: Boolean(req.headers.get("oai-authenticated-user-id")),
     profiles: editor
       ? profiles
       : profiles
@@ -78,7 +85,7 @@ const schema = z.object({
 });
 export async function POST(req: Request) {
   if (
-    !(await owner(req)) ||
+    !(await canManage(req)) ||
     req.headers.get("origin") !== new URL(req.url).origin
   )
     return json({}, 403);

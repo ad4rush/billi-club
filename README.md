@@ -4,9 +4,9 @@ Run `npm ci` and `npm run dev` for local development. The Sites build helper pac
 
 ## Profiles
 
-Sign into the hosted site as its original owner and open Manage cats in the footer. The server checks the platform email against the owner digest. No local identity is trusted. Only publish photos and contact details approved for sharing. Coordinates are public so use neighbourhood centres only. Hidden profiles leave the listing but their photo URLs still work. Adopted profiles join Happy tails. Use a new profile for a new fundraiser so its payments have a unique campaign ID.
+Open Admin sign in in the footer. The server checks the platform identity against the admin list or original owner digest. No local identity is trusted. Only publish photos and contact details approved for sharing. Coordinates are public so use neighbourhood centres only. Hidden profiles and their photos are available only to administrators. Adopted profiles join Happy tails. Use a new profile for a new fundraiser so its payments have a unique campaign ID.
 
-The supplied gallery is in public and app/content.ts. Each category with no real records shows labelled samples while staging. Remove sample entries from the cats array in app/content.ts before opening to the public. The same file contains the application form, wishlist and care links.
+The supplied gallery is in public and app/content.ts. Empty categories link to the form, contact email or general rescue instead. The same file contains the application form, wishlist and care links.
 
 ## Donations
 

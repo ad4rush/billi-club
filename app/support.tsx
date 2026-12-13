@@ -11,6 +11,7 @@ export function Progress({ cat }: { cat: Cat }) {
     donors: { name: string; amount: number }[];
   }>({ total: 0, donors: [] });
   const [failed, error] = useState(false);
+  const [tracking, track] = useState(false);
   useEffect(() => {
     if (cat.sample) return;
     async function load() {
@@ -23,16 +24,32 @@ export function Progress({ cat }: { cat: Cat }) {
         error(true);
       }
     }
-    load();
-    const t = setInterval(load, 30000);
-    return () => clearInterval(t);
+    let active = true;
+    const check = () => {
+      fetch("/api/payments")
+        .then((r) => r.json())
+        .then((r: any) => {
+          if (active && r.enabled) {
+            track(true);
+            load();
+          }
+        })
+        .catch(() => {});
+    };
+    check();
+    const t = setInterval(check, 30000);
+    return () => {
+      active = false;
+      clearInterval(t);
+    };
   }, [cat]);
+  if (!tracking) return <p>Fundraising goal · {money(cat.goal || 0)}</p>;
   if (failed) return <p>Totals temporarily unavailable.</p>;
   return (
     <div className="progress">
       <progress max={cat.goal} value={fund.total} />
       <b>
-        {money(fund.total)} of {money(cat.goal || 0)}
+        {money(fund.total)} of {money(cat.goal || 0)} via Razorpay
       </b>
       {fund.donors.map((d, i) => (
         <div className="between" key={i}>
@@ -83,21 +100,23 @@ function UPI({ total, purpose }: { total: number; purpose: string }) {
         {copied || <Copy size={16} />}
       </button>
       <p>
-        Scan or open your UPI app. Check the recipient and amount before paying.
+        Scan to give or open your UPI app. Check the recipient and amount before
+        paying.
       </p>
       <a className="btn dark" href={link}>
         Pay {money(total)} via UPI
       </a>
+      <small>Direct UPI gifts are confirmed in your payment app.</small>
     </div>
   );
 }
 export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
   const virtual = cat?.status === "virtual",
     fixed = surgery || virtual;
-  const [monthly, month] = useState(virtual),
+  const [monthly, month] = useState(false),
     [amount, change] = useState(fixed ? (surgery ? "4500" : "3000") : "1000"),
     [cover, tick] = useState(false),
-    [gateway, method] = useState(!!cat),
+    [gateway, method] = useState(false),
     [name, setName] = useState(""),
     [ready, enable] = useState(false),
     [msg, say] = useState(""),
@@ -169,36 +188,30 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
               ? "Sponsor " + purpose
               : cat
                 ? "Help " + purpose
-                : "Give a cat a hand."}
+                : "Help a cat today."}
         </h1>
         <p>
           {surgery
             ? "One gift of ₹4,500 sponsors a spay or neuter."
             : virtual
-              ? "Monthly sponsorship covers food, litter and everyday care."
+              ? "One month of sponsorship covers food, litter and everyday care."
               : cat
                 ? cat.bio
-                : "Your gift helps Shivam cover meals, litter and veterinary care for rescue cats in Delhi."}
+                : "Your gift helps Shivam pay for food, litter and vet visits for rescued cats in Delhi."}
         </p>
         {cat?.goal && <Progress cat={cat} />}
+        <img
+          className="giftPhoto"
+          alt={cat ? cat.name : "An adopted kitten tucked into a blanket"}
+          src={cat ? String(cat.image) : "/8.jpg"}
+        />
         <div className="links">
-          <a href="#supplies">
-            <ShoppingBag />
-            Send supplies through Amazon
-          </a>
-          <a href="#surgery">Sponsor a spay or neuter</a>
-          <a href="#treatment">View treatment fundraisers</a>
-          <a href="#virtual">Adopt virtually</a>
+          <a href="#options">Other ways to help</a>
         </div>
       </div>
       <div className="checkout">
         <h3>{fixed ? purpose : "Choose your gift"}</h3>
-        {cat?.sample && (
-          <p className="notice">
-            Sample profile. Payments for this example are disabled.
-          </p>
-        )}
-        {!fixed && !cat && (
+        {ready && !surgery && (!cat || virtual) && (
           <div className="switch">
             {["One-time", "Monthly"].map((v, i) => (
               <button
@@ -218,7 +231,7 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
         {!fixed && (
           <>
             <div className="switch">
-              {[500, 1000, 2000].map((n) => (
+              {[250, 500, 1000].map((n) => (
                 <button
                   key={n}
                   aria-pressed={base === n}
@@ -233,13 +246,15 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
               <input
                 value={amount}
                 inputMode="numeric"
-                onChange={(e) => change(e.target.value.replace(/[^0-9]/g, ""))}
+                onChange={(e) => {
+                  if (/^\d{0,6}$/.test(e.target.value)) change(e.target.value);
+                }}
               />
             </label>
             {!valid && <p>Enter a whole amount from ₹1 to ₹1,00,000.</p>}
           </>
         )}
-        {!monthly && !cat && (
+        {ready && !monthly && (
           <div className="switch">
             {["UPI QR", "Razorpay"].map((v, i) => (
               <button
@@ -282,7 +297,7 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
           </>
         )}
         <div className="between total">
-          Total{" "}
+          {monthly ? "Monthly donation" : "One-time donation"}{" "}
           <b>{valid ? money(total) + (monthly ? " / month" : "") : "—"}</b>
         </div>
         {gateway ? (
