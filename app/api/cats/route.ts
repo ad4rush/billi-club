@@ -1,3 +1,4 @@
+import { ivy } from "./ivy";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 const { DB } = env as unknown as { DB: D1Database };
@@ -25,17 +26,31 @@ async function canManage(req: Request) {
     "41f68b74b2db87e4a6526cf4656b42b532347579459225b4e4660696d9c9b4d4"
   );
 }
+
+type Row = { id: string; profile: string; edited: number };
+function profileFor(row: Row) {
+  const p = JSON.parse(row.profile);
+  const images: string[] = p.images ?? [
+    "/api/cats?photo=" + row.id + "&v=" + row.edited,
+  ];
+  return { ...p, images, image: images[0] || "", id: row.id };
+}
 export async function GET(req: Request) {
-  const id = new URL(req.url).searchParams.get("photo");
+  const params = new URL(req.url).searchParams,
+    id = params.get("photo"),
+    asset = params.get("asset");
+  const editor = await canManage(req);
   if (id) {
+    const sql = asset
+      ? "SELECT p.photo FROM cat_photos p JOIN cats c ON p.cat_id=c.id WHERE c.id=? AND p.id=?"
+      : "SELECT c.photo FROM cats c WHERE c.id=?";
     const img = await DB.prepare(
-      (await canManage(req))
-        ? "SELECT photo FROM cats WHERE id=?"
-        : "SELECT photo FROM cats WHERE id=? AND json_extract(profile,'$.status') != 'hidden'",
+      sql +
+        (editor ? "" : " AND json_extract(c.profile,'$.status') != 'hidden'"),
     )
-      .bind(id)
+      .bind(...(asset ? [id, asset] : [id]))
       .first<ArrayBuffer>("photo");
-    return img
+    return img?.byteLength
       ? new Response(img, {
           headers: {
             "Content-Type": "image/jpeg",
@@ -45,16 +60,12 @@ export async function GET(req: Request) {
         })
       : json({}, 404);
   }
-  const editor = await canManage(req);
-  const result = await DB.prepare(
+  const { results } = await DB.prepare(
     "SELECT id,profile,edited FROM cats ORDER BY edited DESC",
-  ).all<{ id: string; profile: string; edited: number }>();
-  const profiles = result.results.map((row) => ({
-    ...JSON.parse(row.profile),
-    id: row.id,
-    sample: false,
-    image: "/api/cats?photo=" + row.id + "&v=" + row.edited,
-  }));
+  ).all<Row>();
+  const profiles = results.map(profileFor);
+  if (!profiles.some((c) => c.id === ivy.id))
+    profiles.unshift({ ...ivy, image: ivy.images[0] || "" });
   return json({
     editor,
     signedIn: Boolean(req.headers.get("oai-authenticated-user-id")),
@@ -64,22 +75,33 @@ export async function GET(req: Request) {
           .filter((p) => p.status !== "hidden")
           .map((p) =>
             p.status === "adopted"
-              ? { image: p.image, id: p.id, status: p.status }
+              ? { id: p.id, status: p.status, image: p.image }
               : p,
           ),
   });
 }
-const short = z.string().trim().min(1).max(100);
+const short = z.string().trim().max(100).default("");
 const schema = z.object({
-  name: short,
-  bio: z.string().trim().min(1).max(2000),
+  virtual: z.boolean().default(false),
+  name: z.string().trim().min(1).max(100),
+  bio: z.string().trim().max(2500).default(""),
+  story: z.string().trim().max(5000).default(""),
   age: short,
   sex: short,
   location: short,
-  coords: z.tuple([z.number().min(-90).max(90), z.number().min(-180).max(180)]),
+  contact: short,
   vaccinated: short,
   surgery: short,
-  contact: short,
+  dewormed: short,
+  litter: short,
+  instagram: z
+    .string()
+    .trim()
+    .regex(/^@?[a-zA-Z0-9_.]{0,30}$/)
+    .default(""),
+  coords: z
+    .tuple([z.number().min(-90).max(90), z.number().min(-180).max(180)])
+    .optional(),
   status: z.enum(["adopt", "virtual", "treatment", "adopted", "hidden"]),
   goal: z.number().positive().int().max(10000000).optional(),
 });
@@ -89,41 +111,90 @@ export async function POST(req: Request) {
     req.headers.get("origin") !== new URL(req.url).origin
   )
     return json({}, 403);
-  if (Number(req.headers.get("content-length")) > 1100000) return json({}, 413);
-  const form = await req.formData(),
-    id = String(form.get("id") || ""),
-    photo = form.get("photo");
-  const result = schema.safeParse(JSON.parse(String(form.get("profile"))));
+  if (Number(req.headers.get("content-length")) > 20000000)
+    return json({}, 413);
+  const form = await req.formData();
+  const input = String(form.get("id") || ""),
+    id = input || crypto.randomUUID();
+  let result, order;
+  try {
+    result = schema.parse(JSON.parse(String(form.get("profile"))));
+    order = z
+      .array(z.string())
+      .max(20)
+      .parse(JSON.parse(String(form.get("order") || "[]")));
+  } catch {
+    return json({}, 400);
+  }
+  if (result.status === "treatment" && !result.goal) return json({}, 400);
+  const row = input
+    ? await DB.prepare("SELECT id,profile,edited FROM cats WHERE id=?")
+        .bind(id)
+        .first<Row>()
+    : null;
+  if (input && !row && id !== ivy.id) return json({}, 404);
+  const before: string[] = row
+    ? profileFor(row).images
+    : id === ivy.id
+      ? ivy.images
+      : [];
+  if (!form.has("order")) order = form.has("photo") ? ["photo"] : before;
   if (
-    !result.success ||
-    (result.data.status === "treatment" && !result.data.goal)
+    order.length > 20 ||
+    new Set(order).size !== order.length ||
+    !order.length
   )
     return json({}, 400);
-  const profile = JSON.stringify(result.data),
-    now = Date.now();
-  let bytes;
-  if (photo instanceof File) {
-    if (photo.size > 950000 || photo.type !== "image/jpeg")
+  const images: string[] = [];
+  const writes = [];
+  for (const item of order) {
+    if (before.includes(item)) {
+      images.push(item);
+      continue;
+    }
+    const file = form.get(item);
+    if (
+      !(file instanceof File) ||
+      file.type !== "image/jpeg" ||
+      !file.size ||
+      file.size > 950000
+    )
       return json({}, 400);
-    bytes = await photo.arrayBuffer();
+    const key = crypto.randomUUID();
+    images.push("/api/cats?photo=" + id + "&asset=" + key);
+    writes.push(
+      DB.prepare("INSERT INTO cat_photos (id,cat_id,photo) VALUES(?,?,?)").bind(
+        key,
+        id,
+        await file.arrayBuffer(),
+      ),
+    );
   }
-  if (id) {
-    const update = bytes
-      ? DB.prepare(
-          "UPDATE cats SET profile=?,edited=?,photo=? WHERE id=?",
-        ).bind(profile, now, bytes, id)
-      : DB.prepare("UPDATE cats SET profile=?,edited=? WHERE id=?").bind(
-          profile,
-          now,
+  for (const old of before) {
+    if (images.includes(old)) continue;
+    const key = new URL(old, req.url).searchParams.get("asset");
+    if (key)
+      writes.push(
+        DB.prepare("DELETE FROM cat_photos WHERE cat_id=? AND id=?").bind(
           id,
-        );
-    const saved = await update.run();
-    if (!saved.meta.changes) return json({}, 404);
-  } else {
-    if (!bytes) return json({}, 400);
-    await DB.prepare("INSERT INTO cats VALUES(?,?,?,?)")
-      .bind(crypto.randomUUID(), profile, bytes, now)
-      .run();
+          key,
+        ),
+      );
+    else if (old.startsWith("/api/cats?"))
+      writes.push(
+        DB.prepare("UPDATE cats SET photo=zeroblob(0) WHERE id=?").bind(id),
+      );
   }
+  const profile = JSON.stringify({ ...result, images });
+  const save = row
+    ? DB.prepare("UPDATE cats SET profile=?,edited=? WHERE id=?").bind(
+        profile,
+        Date.now(),
+        id,
+      )
+    : DB.prepare(
+        "INSERT INTO cats(id,profile,edited,photo) VALUES(?,?,?,zeroblob(0))",
+      ).bind(id, profile, Date.now());
+  await DB.batch([save, ...writes]);
   return json({ ok: true });
 }

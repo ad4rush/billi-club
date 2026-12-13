@@ -18,8 +18,12 @@ export const photos = [
   "A tuxedo kitten with a pink nose and white socks",
   "A ginger kitten tucked into a soft blanket",
   "A tiny kitten in an orange bed",
+  "A tabby and white cat asleep on a patterned blanket",
+  "A black and white cat in an orange harness",
+  "A tabby perched on a refrigerator",
+  "A cat napping with one paw over its face",
 ];
-export const adopted = [6, 2, 9, 5, 1, 3, 8, 4, 7];
+export const adopted = [10, 11, 12, 13, 6, 2, 9, 5, 1, 3, 8, 4, 7];
 export const position = [
   "",
   "50% 53%",
@@ -31,6 +35,10 @@ export const position = [
   "57% 60%",
   "44% 50%",
   "45% 45%",
+  "50% 44%",
+  "50% 57%",
+  "50% 38%",
+  "50% 42%",
 ];
 export type Cat = {
   id: string;
@@ -40,13 +48,18 @@ export type Cat = {
   age: string;
   sex: string;
   location: string;
-  coords: [number, number];
+  coords?: [number, number];
+  virtual?: boolean;
+  story?: string;
+  images?: string[];
+  dewormed?: string;
+  litter?: string;
+  instagram?: string;
   vaccinated: string;
   surgery: string;
   contact: string;
   status: "adopt" | "virtual" | "adopted" | "hidden" | "treatment";
   goal?: number;
-  sample: boolean;
 };
 export const adoptedPhotos = adopted;
 export const guides = [

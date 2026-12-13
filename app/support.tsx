@@ -13,7 +13,6 @@ export function Progress({ cat }: { cat: Cat }) {
   const [failed, error] = useState(false);
   const [tracking, track] = useState(false);
   useEffect(() => {
-    if (cat.sample) return;
     async function load() {
       try {
         let r = await fetch("/api/payments?case=" + encodeURIComponent(cat.id));
@@ -111,7 +110,8 @@ function UPI({ total, purpose }: { total: number; purpose: string }) {
   );
 }
 export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
-  const virtual = cat?.status === "virtual",
+  const virtual =
+      cat?.status === "virtual" || (cat?.status === "adopt" && !!cat.virtual),
     fixed = surgery || virtual;
   const [monthly, month] = useState(false),
     [amount, change] = useState(fixed ? (surgery ? "4500" : "3000") : "1000"),
@@ -308,7 +308,7 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
                 authorise the mandate in Razorpay.
               </p>
             )}
-            {!ready || cat?.sample ? (
+            {!ready ? (
               <p className="notice">
                 Razorpay preview only.{" "}
                 {monthly

@@ -28,6 +28,7 @@ import {
   guides,
   wish,
 } from "./content";
+import { Portrait } from "./portrait";
 import { Editor } from "./editor";
 import { Donate, Progress } from "./support";
 const Catalog = React.createContext<{
@@ -120,7 +121,7 @@ function Photo({ id }: { id: number | string }) {
     />
   );
 }
-const slides = [2, 3, 9];
+const slides = [2, 3, 6];
 function Hero() {
   const [current, show] = useState(0),
     [paused, pause] = useState(false);
@@ -513,6 +514,12 @@ function Gallery({ all = false }: { all?: boolean }) {
             <X />
           </button>
           <Photo id={gallery[n]} />
+          {[10, 11, 12, 13].includes(Number(gallery[n])) && (
+            <p className="sharedPhoto">
+              Shared with Shivam online. We don’t have more details about this
+              cat.
+            </p>
+          )}
           <div className="between">
             <strong>
               Happily adopted · {n + 1} / {gallery.length}
@@ -601,14 +608,16 @@ function Listing({ kind }: { kind: string }) {
   const regular = kind === "adopt",
     virtual = kind === "virtual";
   const real = React.useContext(Catalog).profiles.filter(
-    (c) => c.status === kind,
+    (c) => c.status === kind || (virtual && c.status === "adopt" && c.virtual),
   );
   const group = real,
     shown = group.filter((c) =>
       coords
-        ? distance(coords, c.coords) <= 10
+        ? c.coords && distance(coords, c.coords) <= 10
         : !place || place === c.location,
     );
+  if (group.length === 1 && (regular || virtual))
+    return <Portrait key={group[0].id} cat={group[0]} virtual={virtual} solo />;
   if (!group.length)
     return (
       <div className="wrap block split empty">
@@ -702,10 +711,12 @@ function Listing({ kind }: { kind: string }) {
               tell("");
             }}
           >
-            <option value="">All of Delhi</option>
-            {[...new Set(group.map((c) => c.location))].map((v) => (
-              <option key={v}>{v}</option>
-            ))}
+            <option value="">All locations</option>
+            {[...new Set(group.map((c) => c.location).filter(Boolean))].map(
+              (v) => (
+                <option key={v}>{v}</option>
+              ),
+            )}
           </select>
           <button
             disabled={msg.startsWith("Checking")}
@@ -722,12 +733,12 @@ function Listing({ kind }: { kind: string }) {
       {msg && <p role="status">{msg}</p>}
       <div className="grid routes">
         {shown.map((c) => (
-          <a href={"#cat/" + c.id} key={c.id}>
+          <a href={(virtual ? "#sponsor/" : "#cat/") + c.id} key={c.id}>
             <Photo id={c.image} />
             <h3>{c.name}</h3>
             <p>
-              {c.age} · {c.sex} · {c.location}
-              {coords
+              {[c.age, c.sex, c.location].filter(Boolean).join(" · ")}
+              {coords && c.coords
                 ? " · " + distance(coords, c.coords).toFixed(1) + " km"
                 : ""}
             </p>
@@ -756,33 +767,21 @@ function Listing({ kind }: { kind: string }) {
   );
 }
 function Profile({ c }: { c: Cat }) {
-  const normal = c.status === "adopt";
   return (
     <div className="wrap block">
       <a className="back" href={"#" + c.status}>
-        <ChevronLeft size={17} /> All{" "}
-        {normal ? "cats" : c.goal ? "fundraisers" : "sponsorships"}
+        <ChevronLeft size={17} /> All fundraisers
       </a>
       <div className="split">
         <Photo id={c.image} />
         <div>
           <h1>{c.name}</h1>
-          {normal && (
-            <p>
-              <strong>Adoption is free.</strong> No fee or donation is required.
-            </p>
-          )}
           <p>{c.bio}</p>
-          {c.sample && (
-            <p className="notice">
-              Sample profile · The cat pictured has already been adopted.
-            </p>
-          )}
           <dl>
             {Object.entries({
               Age: c.age,
               Sex: c.sex,
-              Location: c.location + ", Delhi",
+              Location: c.location,
               Vaccination: c.vaccinated,
               "Spay / neuter": c.surgery,
               Contact: c.contact,
@@ -793,20 +792,10 @@ function Profile({ c }: { c: Cat }) {
               </div>
             ))}
           </dl>
-          {normal ? (
-            <div className="actions">
-              <Apply name={c.sample ? "" : c.name} />
-              <Apply foster name={c.sample ? "" : c.name} />
-            </div>
-          ) : (
-            <>
-              {c.goal ? <Progress cat={c} /> : <h3>₹3,000 per month</h3>}
-              <a className="btn orange" href={"#donate/" + c.id}>
-                {c.sample ? "Preview " : ""}
-                {c.goal ? "treatment donation" : "sponsorship"}
-              </a>
-            </>
-          )}
+          <Progress cat={c} />
+          <a className="btn orange" href={"#donate/" + c.id}>
+            Support treatment
+          </a>
         </div>
       </div>
     </div>
@@ -817,12 +806,12 @@ function Info({ route }: { route: string }) {
     about: [
       "About Billi Club",
       1,
-      "I’m Shivam, an independent cat rescuer in Delhi. I help cats get treatment, find temporary care and move into permanent homes.",
+      "I’m Shivam, an independent cat rescuer in Delhi. I’ve helped more than 500 cats through rescue, adoption and vaccination.",
       <>
         <p>
-          I started Billi Club to bring those pieces together. If you can’t take
-          a cat home, you can send food, sponsor a surgery or help with a vet
-          bill.
+          I started Billi Club to help rescued cats find safe homes. If you
+          can’t take a cat home, you can send food, sponsor a surgery or help
+          with a vet bill.
         </p>
         <p>
           Billi Club is an individual rescue initiative. We don’t issue tax
@@ -937,10 +926,18 @@ function Page({ route, id }: { route: string; id: string }) {
           <div>
             <h1>Contact us</h1>
             <p>
-              For adoptions, fostering or questions about a gift, email Shivam
-              in Delhi.
+              Get in touch with Shivam about adoption, fostering or supporting a
+              cat.
             </p>
             <div className="mail">
+              <a href="tel:+918448281925">+91 84482 81925</a>
+              <a
+                href="https://www.instagram.com/catadoptdelhi/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                @catadoptdelhi
+              </a>
               <a href="mailto:catadoptdelhi@gmail.com">
                 <Mail />
                 catadoptdelhi@gmail.com
@@ -989,7 +986,15 @@ function Page({ route, id }: { route: string; id: string }) {
     case "virtual":
     case "treatment":
       return <Listing kind={route} />;
+    case "sponsor":
+      return cat && (cat.virtual || cat.status === "virtual") ? (
+        <Portrait cat={cat} virtual />
+      ) : (
+        <Listing kind="virtual" />
+      );
     case "cat":
+      if (cat && (cat.status === "adopt" || cat.status === "virtual"))
+        return <Portrait cat={cat} virtual={cat.status === "virtual"} />;
       return cat ? <Profile c={cat} /> : <Listing kind="adopt" />;
     case "process":
       return (
@@ -998,7 +1003,9 @@ function Page({ route, id }: { route: string; id: string }) {
         </div>
       );
     case "donate":
-      return id && id !== "surgery" && (!cat || cat.status === "adopt") ? (
+      return id &&
+        id !== "surgery" &&
+        (!cat || (cat.status === "adopt" && !cat.virtual)) ? (
         <div className="wrap block">This appeal is unavailable.</div>
       ) : (
         <Donate cat={cat} surgery={id === "surgery"} />
@@ -1055,7 +1062,9 @@ export default function App() {
       <Header route={route} />
       <main key={hash}>
         <Catalog.Provider value={catalog || { profiles: [], editor: false }}>
-          {!catalog && (id || route === "manage") ? (
+          {!catalog &&
+          (id ||
+            ["manage", "adopt", "virtual", "treatment"].includes(route)) ? (
             <div className="wrap block">Loading…</div>
           ) : (
             <Page route={route} id={id} />

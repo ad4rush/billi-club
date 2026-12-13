@@ -1,0 +1,25 @@
+export const ivy = {
+  id: "ivy",
+  name: "Ivy",
+  sex: "Female",
+  age: "8–9 months",
+  location: "Gurgaon",
+  vaccinated: "Yes",
+  surgery: "Spayed",
+  dewormed: "Yes",
+  litter: "Yes",
+  contact: "+91 84482 81925",
+  instagram: "catadoptdelhi",
+  status: "adopt",
+  virtual: true,
+  bio: "Ivy makes friends with people and other cats. She’s looking for a family who’ll give her a home for good.",
+  story:
+    "Ivy and her four siblings were barely two months old when I rescued them in North Delhi. An elderly man was about to leave them in a park.\n\nAll four of her siblings found homes. Ivy did too, but her adopter later changed his mind and handed her over to a security guard.\n\nWe managed to get her back. Now I’m looking for a family who’ll love her and never give up on her.",
+  images: [
+    "/ivy/cover.jpg",
+    "/ivy/stretch.jpg",
+    "/ivy/nap.jpg",
+    "/ivy/window.png",
+    "/ivy/cuddle.jpg",
+  ],
+};

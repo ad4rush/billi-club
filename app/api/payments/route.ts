@@ -1,12 +1,13 @@
+import { ivy } from "../cats/ivy";
 import { env } from "cloudflare:workers";
 async function category(id: string) {
-  return typeof id === "string" && id.length === 36
-    ? await cfg.DB.prepare(
-        "SELECT json_extract(profile,'$.status') AS status FROM cats WHERE id=?",
-      )
-        .bind(id)
-        .first<string>("status")
-    : null;
+  if (typeof id !== "string" || !(id.length === 36 || id === ivy.id))
+    return null;
+  const entry = await cfg.DB.prepare("SELECT profile FROM cats WHERE id=?")
+    .bind(id)
+    .first<string>("profile");
+  const p = entry ? JSON.parse(entry) : id === ivy.id ? ivy : null;
+  return p?.status === "adopt" && p.virtual ? "virtual" : (p?.status ?? null);
 }
 type Config = {
   DB: D1Database;

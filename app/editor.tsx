@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Cat } from "./content";
 async function compress(photo: File) {
   const img = await createImageBitmap(photo);
@@ -19,22 +19,49 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
     [busy, wait] = useState(false),
     [error, say] = useState("");
   const c = profiles.find((p) => p.id === id);
+  type Item = { url: string; file?: File };
+  const [pictures, show] = useState<Item[]>([]);
+  const created = useRef<string[]>([]);
+  useEffect(
+    () => () => {
+      for (const url of created.current) URL.revokeObjectURL(url);
+      created.current = [];
+    },
+    [id],
+  );
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     wait(true);
     say("");
     try {
-      const form = new FormData(e.currentTarget),
-        photo = form.get("photo") as File;
+      const form = new FormData(e.currentTarget);
+      if (!pictures.length || pictures.length > 20) {
+        say("Choose between one and twenty photos.");
+        wait(false);
+        return;
+      }
       const data = new FormData();
-      if (photo?.size) data.set("photo", await compress(photo), "cat.jpg");
-      form.delete("photo");
+      const order = [];
+      for (const [i, picture] of pictures.entries()) {
+        if (!picture.file) {
+          order.push(picture.url);
+          continue;
+        }
+        const key = "file" + i;
+        data.set(key, await compress(picture.file), "photo.jpg");
+        order.push(key);
+      }
+      data.set("order", JSON.stringify(order));
       data.set("id", id);
       data.set(
         "profile",
         JSON.stringify({
           ...Object.fromEntries(form),
-          coords: [Number(form.get("lat")), Number(form.get("lng"))],
+          virtual: status === "adopt" && form.has("virtual"),
+          coords:
+            form.get("lat") && form.get("lng")
+              ? [Number(form.get("lat")), Number(form.get("lng"))]
+              : undefined,
           goal: status === "treatment" ? Number(form.get("goal")) : undefined,
         }),
       );
@@ -67,6 +94,12 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
             value={id}
             onChange={(e) => {
               pick(e.target.value);
+              say("");
+              show(
+                (
+                  profiles.find((p) => p.id === e.target.value)?.images || []
+                ).map((url) => ({ url })),
+              );
               change(
                 profiles.find((p) => p.id === e.target.value)?.status ||
                   "adopt",
@@ -109,10 +142,61 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
               />
             </label>
           )}
+          {status === "adopt" && (
+            <label className="dual">
+              <input
+                type="checkbox"
+                name="virtual"
+                defaultChecked={c?.virtual}
+              />
+              Also offer virtual adoption
+            </label>
+          )}
           <label>
-            Photo {id ? "(leave blank to keep)" : ""}
-            <input type="file" name="photo" accept="image/*" required={!id} />
+            Add photos (up to 20)
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={(e) => {
+                const added = Array.from(e.target.files || []).map((file) => {
+                  const url = URL.createObjectURL(file);
+                  created.current.push(url);
+                  return { file, url };
+                });
+                show([...pictures, ...added]);
+                e.target.value = "";
+              }}
+            />
           </label>
+          <div className="editPhotos">
+            {pictures.map((pic, i) => (
+              <figure key={pic.url}>
+                <img alt={"Photo " + (i + 1)} src={pic.url} />
+                <figcaption>
+                  {i === 0 ? (
+                    <b>Cover photo</b>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        show([pic, ...pictures.filter((p) => p !== pic)])
+                      }
+                    >
+                      Use as cover
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="under"
+                    onClick={() => show(pictures.filter((p) => p !== pic))}
+                  >
+                    Remove
+                  </button>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
           {(
             [
               "name",
@@ -122,12 +206,18 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
               "vaccinated",
               "surgery",
               "contact",
+              "dewormed",
+              "litter",
+              "instagram",
             ] as const
           ).map((k) => (
             <label key={k}>
               {
                 {
-                  location: "Delhi neighbourhood",
+                  location: "City or neighbourhood",
+                  dewormed: "Dewormed",
+                  litter: "Litter trained",
+                  instagram: "Instagram handle",
                   surgery: "Spay / neuter status",
                   vaccinated: "Vaccination status",
                   name: "Name",
@@ -136,40 +226,44 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
                   contact: "Public contact",
                 }[k]
               }
-              <input name={k} required maxLength={100} defaultValue={c?.[k]} />
+              <input
+                name={k}
+                required={k === "name"}
+                maxLength={k === "instagram" ? 30 : 100}
+                defaultValue={
+                  c?.[k] ?? (k === "contact" ? "+91 84482 81925" : "")
+                }
+              />
             </label>
           ))}
           <label>
             About this cat or treatment
-            <textarea
-              name="bio"
-              maxLength={2000}
-              required
-              defaultValue={c?.bio}
-            />
+            <textarea name="bio" maxLength={2000} defaultValue={c?.bio} />
           </label>
           <label>
-            Area latitude
+            Rescue story
+            <textarea name="story" maxLength={5000} defaultValue={c?.story} />
+          </label>
+          <label>
+            Area latitude (optional)
             <input
               name="lat"
               type="number"
               min="-90"
               max="90"
               step="any"
-              required
-              defaultValue={c?.coords[0]}
+              defaultValue={c?.coords?.[0]}
             />
           </label>
           <label>
-            Area longitude
+            Area longitude (optional)
             <input
               name="lng"
               type="number"
               min="-180"
               max="180"
               step="any"
-              required
-              defaultValue={c?.coords[1]}
+              defaultValue={c?.coords?.[1]}
             />
           </label>
           <button className="btn dark" disabled={busy}>
