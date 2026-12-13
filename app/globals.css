@@ -309,7 +309,7 @@ footer a:not(.logo):hover {
   display: flex;
   gap: 20px;
   overflow: auto;
-  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
 .frame {
@@ -1046,19 +1046,20 @@ nav [aria-current="page"] {
 .now img {
   scale: 1.065;
 }
-.slide6 img {
-  width: 129%;
-  object-position: 50% 52%;
+.slide2 img {
+  width: 106%;
+  left: 18%;
+  object-position: 50% 63%;
 }
-.slide7 img {
-  width: 110%;
-  left: 12%;
-  object-position: 50% 54%;
-}
-.slide1 img {
-  width: 108%;
-  left: 17%;
+.slide3 img {
+  width: 84%;
+  left: 27%;
   object-position: 50% 51%;
+}
+.slide9 img {
+  width: 106%;
+  left: 23%;
+  object-position: 50% 42%;
 }
 .scene:before {
   content: "";
@@ -1278,9 +1279,7 @@ footer .logo img {
   .scene {
     --height: max(630px, 90svh);
   }
-  .slide6 img {
-    object-position: 42% 50%;
-  }
+
   .message p {
     max-width: 21em;
   }
@@ -1293,20 +1292,28 @@ footer .logo img {
     align-items: flex-end;
     padding: 290px 0 96px;
   }
-  .slide6 img {
+  .slide img {
     width: 100%;
-    object-position: 55% 50%;
-    height: 85%;
-    top: -7%;
-  }
-  .slide7 img,
-  .slide1 img {
     left: 0;
-    width: 100%;
-    height: 88%;
-    top: -6%;
+    top: 0;
+    height: 72%;
+  }
+  .slide2 img {
+    top: -11%;
+    object-position: 50% 66%;
+  }
+  .slide3 img {
+    height: 58%;
+    top: 1%;
+    object-position: 50% 48%;
+  }
+  .slide9 img {
+    height: 76%;
+    top: -3%;
+    object-position: 45% 49%;
   }
   .slide img {
+    mask-image: linear-gradient(180deg, #000 70%, transparent);
     transform-origin: 55% 36%;
   }
   .scene:before {
@@ -1379,15 +1386,8 @@ footer .logo img {
   }
 }
 @media (min-width: 741px) {
-  .slide1 img,
-  .slide7 img {
-    mask-image: linear-gradient(90deg, transparent, #000 22%);
-  }
-  .slide1 img {
-    object-position: 50% 36%;
-  }
-  .slide7 img {
-    object-position: 50% 49%;
+  .slide img {
+    mask-image: linear-gradient(90deg, transparent, #000 30%);
   }
   .scene:before {
     background:
@@ -1461,5 +1461,48 @@ h2 {
   }
   .track {
     width: 25px;
+  }
+}
+
+.tailDots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.tailDots button {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  width: 26px;
+  color: var(--red);
+}
+.tailDots button:first-child {
+  margin-right: 8px;
+}
+.tailDot:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: #c6c7be;
+  transition:
+    width 0.35s,
+    background 0.35s;
+}
+.tailDot[aria-pressed="true"]:before {
+  background: var(--red);
+  width: 20px;
+}
+.tailDot:hover:before {
+  background: var(--ink);
+}
+@media (max-width: 450px) {
+  .tailDots button {
+    width: 24px;
+  }
+  .tailDots button:first-child {
+    margin-right: 3px;
   }
 }

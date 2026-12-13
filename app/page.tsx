@@ -120,7 +120,7 @@ function Photo({ id }: { id: number | string }) {
     />
   );
 }
-const slides = [6, 7, 1];
+const slides = [2, 3, 9];
 function Hero() {
   const [current, show] = useState(0),
     [paused, pause] = useState(false);
@@ -236,8 +236,8 @@ function HomeStory() {
           Room for <em>one more?</em>
         </h2>
         <p>
-          A quiet corner can be a temporary home. A lap on the sofa could be a
-          permanent one.
+          <strong>Adoption is completely free.</strong> You can also foster a
+          cat while they wait for a family.
         </p>
       </div>
       <div className="actions">
@@ -292,6 +292,125 @@ function Options() {
   );
 }
 
+function usePhotoLoop(count: number, all: boolean) {
+  const rail = useRef<HTMLDivElement>(null);
+  const [active, select] = useState(0);
+  const [paused, pause] = useState(false);
+  const jump = useRef<(index: number) => void>(() => {});
+  useEffect(() => {
+    const el = rail.current;
+    if (!el || all) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (reduced.matches) pause(true);
+    let step = 0,
+      offset = 0,
+      previous = 0,
+      frame = 0,
+      last = 0,
+      resume = 0,
+      pressing = false,
+      visible = false;
+    let slide: { start: number; delta: number; time: number } | null = null;
+    const wrap = (v: number) => ((v % count) + count) % count;
+    function draw() {
+      if (!el || !step) return;
+      offset = wrap(offset);
+      el.scrollLeft = (count + offset) * step;
+      previous = el.scrollLeft;
+      select(Math.round(offset) % count);
+    }
+    function measure() {
+      if (!el) return;
+      step =
+        (el.children[count].getBoundingClientRect().left -
+          el.children[0].getBoundingClientRect().left) /
+        count;
+      draw();
+    }
+    function tick(now: number) {
+      if (!el) return;
+      const elapsed = Math.min(45, now - last);
+      last = now;
+      if (
+        step &&
+        !pressing &&
+        !el.closest("section")?.querySelector("dialog[open]")
+      ) {
+        if (slide) {
+          const t = Math.min(1, (now - slide.time) / 430);
+          offset = slide.start + slide.delta * (1 - (1 - t) ** 3);
+          if (t === 1) slide = null;
+          draw();
+        } else if (
+          now > resume &&
+          !el.matches(":has(:focus-visible)") &&
+          el.dataset.paused !== "true"
+        ) {
+          offset += elapsed / 5500;
+          draw();
+        }
+      }
+      if (visible) frame = requestAnimationFrame(tick);
+    }
+    jump.current = (index) => {
+      let delta = wrap(index - offset);
+      if (delta > count / 2) delta -= count;
+      resume = performance.now() + 2700;
+      if (reduced.matches) {
+        offset = index;
+        draw();
+      } else slide = { start: offset, delta, time: performance.now() };
+    };
+    const manual = () => {
+      if (el.scrollLeft === previous || !step) return;
+      offset = el.scrollLeft / step - count;
+      slide = null;
+      previous = el.scrollLeft;
+      resume = performance.now() + 2500;
+      select(Math.round(wrap(offset)) % count);
+      if (offset < -count * 0.55 || offset > count * 1.35) draw();
+    };
+    const touch = () => {
+      pressing = true;
+      slide = null;
+    };
+    const end = () => {
+      if (!pressing) return;
+      pressing = false;
+      resume = performance.now() + 1800;
+    };
+    const motion = () => pause(reduced.matches);
+    const resize = new ResizeObserver(measure);
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      cancelAnimationFrame(frame);
+      if (visible) {
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    });
+    measure();
+    resize.observe(el);
+    observer.observe(el);
+    el.addEventListener("scroll", manual);
+    el.addEventListener("pointerdown", touch);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    reduced.addEventListener("change", motion);
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      observer.disconnect();
+      el.removeEventListener("scroll", manual);
+      el.removeEventListener("pointerdown", touch);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      reduced.removeEventListener("change", motion);
+    };
+  }, [count, all]);
+  return { rail, active, paused, pause, jump };
+}
+
 function Gallery({ all = false }: { all?: boolean }) {
   const gallery = [
     ...React.useContext(Catalog)
@@ -299,26 +418,12 @@ function Gallery({ all = false }: { all?: boolean }) {
       .map((p) => p.image),
     ...archive,
   ];
-  const rail = useRef<HTMLDivElement>(null),
-    dialog = useRef<HTMLDialogElement>(null);
+  const { rail, active, paused, pause, jump } = usePhotoLoop(
+    gallery.length,
+    all,
+  );
+  const dialog = useRef<HTMLDialogElement>(null);
   const [n, set] = useState(0);
-  function move(dir: number) {
-    const el = rail.current!;
-    const step =
-      (el.children[1] as HTMLElement).offsetLeft -
-      (el.children[0] as HTMLElement).offsetLeft;
-    el.scrollTo({
-      left:
-        dir === 1 && el.scrollLeft + el.clientWidth >= el.scrollWidth - 2
-          ? 0
-          : dir === -1 && el.scrollLeft <= 1
-            ? el.scrollWidth
-            : el.scrollLeft + dir * step,
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
-    });
-  }
   const arrows = (fn: (d: number) => void) => (
     <div className="arrows">
       {[-1, 1].map((d) => (
@@ -342,15 +447,19 @@ function Gallery({ all = false }: { all?: boolean }) {
           </h2>
           <p>Meet some of the cats who’ve already found their people.</p>
         </div>
-        {!all && arrows(move)}
+        {!all && arrows((d) => jump.current(active + d))}
       </div>
-      <div ref={rail} className={all ? "grid" : "rail"}>
-        {gallery.map((id, i) => (
+      <div ref={rail} className={all ? "grid" : "rail"} data-paused={paused}>
+        {(all ? gallery : [...gallery, ...gallery, ...gallery]).map((id, i) => (
           <button
             className="frame"
-            key={id}
+            key={i}
+            tabIndex={all || Math.floor(i / gallery.length) === 1 ? 0 : -1}
+            aria-hidden={
+              !all && Math.floor(i / gallery.length) !== 1 ? true : undefined
+            }
             onClick={() => {
-              set(i);
+              set(i % gallery.length);
               dialog.current?.showModal();
             }}
           >
@@ -358,6 +467,33 @@ function Gallery({ all = false }: { all?: boolean }) {
           </button>
         ))}
       </div>
+      {!all && (
+        <div
+          className="tailDots"
+          role="group"
+          aria-label="Happy tails slideshow"
+        >
+          <button
+            aria-label={paused ? "Play Happy tails" : "Pause Happy tails"}
+            onClick={() => pause(!paused)}
+          >
+            {paused ? (
+              <Play size={14} fill="currentColor" />
+            ) : (
+              <Pause size={14} fill="currentColor" />
+            )}
+          </button>
+          {gallery.map((id, i) => (
+            <button
+              key={id}
+              className="tailDot"
+              aria-label={"Show adopted cat " + (i + 1)}
+              aria-pressed={active === i}
+              onClick={() => jump.current(i)}
+            />
+          ))}
+        </div>
+      )}
       <dialog
         ref={dialog}
         onClick={(e) => {
@@ -419,6 +555,7 @@ function Steps() {
   return (
     <div className="steps">
       <h2>How adoption works</h2>
+      <p>Adoption is completely free. No fee or donation is required.</p>
       <h3>Meet the cats</h3>
       <p>
         Check each profile for location, age and care needs. You can apply even
@@ -485,9 +622,9 @@ function Listing({ kind }: { kind: string }) {
           </h1>
           <p>
             {regular
-              ? "Tell us about your home and we’ll help you find a match in Delhi. Choose adoption for a permanent home or foster while a cat waits for one."
+              ? "Adoption is completely free. No fee or donation is required. Tell us about your home and we’ll help you find a match in Delhi."
               : virtual
-                ? "₹3,000 a month helps a foster family cover meals, litter and daily care for one cat. Email Shivam to find a match and arrange support."
+                ? "Virtual adoption is a sponsorship of ₹3,000 a month for meals, litter and daily care. Bringing a cat home is free. Email Shivam to find a match and arrange support."
                 : "There are no open appeals right now. You can still help cover routine vet visits with a gift to the rescue."}
           </p>
           {regular ? (
@@ -549,7 +686,7 @@ function Listing({ kind }: { kind: string }) {
         }
       >
         {regular
-          ? "Explore cats by neighbourhood or apply for help finding a match."
+          ? "Adoption is completely free. No fee or donation is required. Explore cats by neighbourhood or ask us to help you find a match."
           : virtual
             ? "Sponsor one cat for ₹3,000 a month. A foster family provides the home. You help with meals, litter and everyday care."
             : "Follow a rescue’s veterinary care and help cover the bill."}
@@ -630,6 +767,11 @@ function Profile({ c }: { c: Cat }) {
         <Photo id={c.image} />
         <div>
           <h1>{c.name}</h1>
+          {normal && (
+            <p>
+              <strong>Adoption is free.</strong> No fee or donation is required.
+            </p>
+          )}
           <p>{c.bio}</p>
           {c.sample && (
             <p className="notice">
@@ -739,7 +881,15 @@ function Info({ route }: { route: string }) {
   const [title, id, lead, rest] = data[route] || data.about;
   return (
     <div className="wrap block split">
-      <Photo id={id} />
+      {route === "about" ? (
+        <img
+          src="/sofa-cat.jpg"
+          className="cat"
+          alt="A calico cat resting on a brown sofa"
+        />
+      ) : (
+        <Photo id={id} />
+      )}
       <div>
         <h1>{title}</h1>
         <p>{lead}</p>
@@ -800,7 +950,11 @@ function Page({ route, id }: { route: string; id: string }) {
               Adoption and foster applications
             </a>
           </div>
-          <Photo id={3} />
+          <img
+            src="/sofa-cat.jpg"
+            className="cat"
+            alt="A calico cat resting on a brown sofa"
+          />
         </div>
       );
     case "options":
