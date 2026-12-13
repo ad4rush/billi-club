@@ -88,7 +88,7 @@ export function Portrait({
       )}
       <div className="meet">
         <div className="album">
-          <div className="stage" {...swipe}>
+          <div className={"stage " + cat.id} {...swipe}>
             <button
               className="openImage"
               aria-label={"Enlarge photo " + (current + 1)}
@@ -186,6 +186,19 @@ export function Portrait({
         </div>
       </div>
       <div className="storyGrid">
+        {cat.video && (
+          <article className="clip">
+            <h2>Meet {cat.name} on video</h2>
+            <video
+              src={cat.video}
+              controls
+              playsInline
+              muted
+              preload="metadata"
+              aria-label={cat.name + " being groomed by another cat"}
+            />
+          </article>
+        )}
         {cat.story && (
           <article>
             <h2>{cat.name}’s story</h2>
@@ -221,14 +234,22 @@ export function Portrait({
                 </div>
               ))}
           </dl>
-          {cat.contact && (
-            <a
-              className="contactLine"
-              href={"tel:" + cat.contact.replace(/[^+0-9]/g, "")}
-            >
-              <Phone size={17} />
-              Shivam · {cat.contact}
-            </a>
+          {[
+            [cat.contactName ?? "Shivam", cat.contact],
+            [cat.secondName, cat.secondPhone],
+          ].map(
+            ([name, phone], i) =>
+              phone && (
+                <a
+                  key={i}
+                  className="contactLine"
+                  href={"tel:" + phone.replace(/[^+0-9]/g, "")}
+                >
+                  <Phone size={17} />
+                  {name && name + " · "}
+                  {phone}
+                </a>
+              ),
           )}
           {ig && (
             <a

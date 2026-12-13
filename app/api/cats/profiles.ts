@@ -23,3 +23,25 @@ export const ivy = {
     "/ivy/cuddle.jpg",
   ],
 };
+
+export const granger = {
+  id: "granger",
+  name: "Granger",
+  sex: "Male",
+  age: "5 months",
+  location: "Lajpat Nagar IV, New Delhi",
+  vaccinated: "Yes",
+  dewormed: "Yes",
+  surgery: "Not yet neutered",
+  contactName: "Raymond",
+  contact: "+91 88608 70027",
+  secondName: "Sarah",
+  secondPhone: "+91 98187 80992",
+  instagram: "_hey.ray.here_",
+  status: "adopt",
+  virtual: false,
+  bio: "Granger is a five-month-old tabby looking for a home in New Delhi. Watch him settle in for a little grooming from his ginger friend.",
+  images: ["/granger/cover.jpg", "/granger/toy.jpg", "/granger/side.jpg"],
+  video: "/granger/friend.mp4",
+};
+export const initialCats = [granger, ivy];

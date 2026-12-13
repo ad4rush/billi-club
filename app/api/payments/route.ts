@@ -1,12 +1,15 @@
-import { ivy } from "../cats/ivy";
+import { initialCats } from "../cats/profiles";
 import { env } from "cloudflare:workers";
 async function category(id: string) {
-  if (typeof id !== "string" || !(id.length === 36 || id === ivy.id))
+  if (
+    typeof id !== "string" ||
+    !(id.length === 36 || initialCats.some((c) => c.id === id))
+  )
     return null;
   const entry = await cfg.DB.prepare("SELECT profile FROM cats WHERE id=?")
     .bind(id)
     .first<string>("profile");
-  const p = entry ? JSON.parse(entry) : id === ivy.id ? ivy : null;
+  const p = entry ? JSON.parse(entry) : initialCats.find((c) => c.id === id);
   return p?.status === "adopt" && p.virtual ? "virtual" : (p?.status ?? null);
 }
 type Config = {

@@ -1800,3 +1800,200 @@ h2 {
   font-size: 0.9rem;
   line-height: 1.4;
 }
+.switch.amounts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.amounts button {
+  padding: 0 3px;
+  font-variant-numeric: tabular-nums;
+}
+.cardImage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+}
+.cardImage span {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: white;
+  background: #251f20d9;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.roster.pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 1030px;
+  gap: 36px;
+}
+.roster .cardImage img {
+  aspect-ratio: 1.18;
+}
+.granger .openImage img,
+.granger.cardImage img {
+  object-position: center 9%;
+}
+.roster h3 {
+  font-size: clamp(1.75rem, 3vw, 2.45rem);
+}
+.cardLocation {
+  display: block;
+}
+.meetLink {
+  display: inline-block;
+  font-weight: 700;
+  margin-top: 12px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.clip video {
+  display: block;
+  margin-top: 22px;
+  max-height: 520px;
+  width: 100%;
+  border-radius: 22px;
+  background: var(--ink);
+  object-fit: contain;
+}
+.timelineLink {
+  display: block;
+  width: fit-content;
+  margin: 20px auto 0;
+}
+.era {
+  position: relative;
+  border-left: 2px solid var(--line);
+  padding: 0 0 54px 30px;
+}
+.era:last-child {
+  border-color: transparent;
+  padding-bottom: 0;
+}
+.era:before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: -8px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 5px var(--paper);
+}
+.era h3 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  margin: 0 0 22px;
+}
+.monthGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 18px;
+}
+.monthGrid .frame {
+  display: block;
+  aspect-ratio: 1.12;
+  width: 100%;
+}
+.monthGrid p {
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.sourceLink {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+  font-size: 0.94rem;
+  gap: 7px;
+  margin: 12px 0 0;
+}
+.sourceLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.manage fieldset {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+  padding: 18px;
+}
+.manage fieldset label {
+  margin: 12px 0;
+}
+@media (max-width: 760px) {
+  .roster.pair {
+    gap: 22px 14px;
+  }
+  .roster .cardImage img {
+    aspect-ratio: 0.81;
+  }
+  .cardImage span {
+    right: 7px;
+    bottom: 7px;
+    font-size: 0.86rem;
+    padding: 4px 9px;
+  }
+  .era {
+    padding-left: 15px;
+    padding-bottom: 32px;
+    margin-left: 6px;
+  }
+  .monthGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 12px;
+  }
+  .sourceLink {
+    font-size: 0.875rem;
+    line-height: 1.2;
+  }
+  .monthGrid .frame {
+    aspect-ratio: 0.88;
+    border-radius: 15px;
+  }
+  .timeline {
+    margin-top: 36px;
+  }
+}
+@media (max-width: 450px) {
+  .switch.amounts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tailDots button {
+    width: 5.85vw;
+  }
+  .monthGrid .sourceLink {
+    font-size: 0.88rem;
+  }
+  .monthGrid .sourceLink svg {
+    display: none;
+  }
+}
+.roster > a {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.roster > a p {
+  flex: 1;
+}
+.roster .cardImage {
+  width: 100%;
+}
+.filters select {
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .monthGrid article:first-child:nth-last-child(3) {
+    grid-column: span 2;
+  }
+  .monthGrid article:first-child:nth-last-child(3) .frame {
+    aspect-ratio: 1.35;
+  }
+}

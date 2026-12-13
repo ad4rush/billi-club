@@ -19,15 +19,8 @@ import {
   BookOpen,
   Plus,
 } from "lucide-react";
-import {
-  form,
-  photos,
-  adoptedPhotos as archive,
-  position,
-  Cat,
-  guides,
-  wish,
-} from "./content";
+import { form, photos, position, Cat, guides, wish } from "./content";
+import { memories, Timeline, Source } from "./timeline";
 import { Portrait } from "./portrait";
 import { Editor } from "./editor";
 import { Donate, Progress } from "./support";
@@ -261,7 +254,7 @@ function Options() {
           [
             "donate",
             "Give once",
-            "Choose an amount for meals, litter and vet visits.",
+            "Give ₹250, ₹500, ₹1,000, ₹5,000 or an amount of your choice.",
           ],
           ["supplies", "Send supplies", "Pick food from the Amazon wishlist."],
           [
@@ -413,12 +406,12 @@ function usePhotoLoop(count: number, all: boolean) {
 }
 
 function Gallery({ all = false }: { all?: boolean }) {
-  const gallery = [
-    ...React.useContext(Catalog)
-      .profiles.filter((p) => p.status === "adopted")
-      .map((p) => p.image),
-    ...archive,
-  ];
+  const entries = memories(React.useContext(Catalog).profiles);
+  const gallery = entries.map((e) => e.image);
+  function show(i: number) {
+    set(i);
+    dialog.current?.showModal();
+  }
   const { rail, active, paused, pause, jump } = usePhotoLoop(
     gallery.length,
     all,
@@ -446,28 +439,37 @@ function Gallery({ all = false }: { all?: boolean }) {
           <h2>
             Happy tails <PawPrint className="paw" fill="currentColor" />
           </h2>
-          <p>Meet some of the cats who’ve already found their people.</p>
+          <p>
+            {all
+              ? "These cats found homes. Photos are grouped by the month we shared them on Instagram."
+              : "Meet some of the cats who’ve already found their people."}
+          </p>
         </div>
         {!all && arrows((d) => jump.current(active + d))}
       </div>
-      <div ref={rail} className={all ? "grid" : "rail"} data-paused={paused}>
-        {(all ? gallery : [...gallery, ...gallery, ...gallery]).map((id, i) => (
-          <button
-            className="frame"
-            key={i}
-            tabIndex={all || Math.floor(i / gallery.length) === 1 ? 0 : -1}
-            aria-hidden={
-              !all && Math.floor(i / gallery.length) !== 1 ? true : undefined
-            }
-            onClick={() => {
-              set(i % gallery.length);
-              dialog.current?.showModal();
-            }}
-          >
-            <Photo id={id} />
-          </button>
-        ))}
-      </div>
+      {all ? (
+        <Timeline
+          entries={entries}
+          photo={(id) => <Photo id={id} />}
+          show={show}
+        />
+      ) : (
+        <div ref={rail} className="rail" data-paused={paused}>
+          {[...gallery, ...gallery, ...gallery].map((id, i) => (
+            <button
+              className="frame"
+              key={i}
+              tabIndex={Math.floor(i / gallery.length) === 1 ? 0 : -1}
+              aria-hidden={
+                Math.floor(i / gallery.length) !== 1 ? true : undefined
+              }
+              onClick={() => show(i % gallery.length)}
+            >
+              <Photo id={id} />
+            </button>
+          ))}
+        </div>
+      )}
       {!all && (
         <div
           className="tailDots"
@@ -495,6 +497,11 @@ function Gallery({ all = false }: { all?: boolean }) {
           ))}
         </div>
       )}
+      {!all && (
+        <a className="under timelineLink" href="#happy">
+          See the adoption timeline
+        </a>
+      )}
       <dialog
         ref={dialog}
         onClick={(e) => {
@@ -514,6 +521,10 @@ function Gallery({ all = false }: { all?: boolean }) {
             <X />
           </button>
           <Photo id={gallery[n]} />
+          {entries[n].happyStory && (
+            <p className="sharedPhoto">{entries[n].happyStory}</p>
+          )}
+          <Source entry={entries[n]} />
           {[10, 11, 12, 13].includes(Number(gallery[n])) && (
             <p className="sharedPhoto">
               Shared with Shivam online. We don’t have more details about this
@@ -695,7 +706,7 @@ function Listing({ kind }: { kind: string }) {
         }
       >
         {regular
-          ? "Adoption is completely free. No fee or donation is required. Explore cats by neighbourhood or ask us to help you find a match."
+          ? "Adoption is completely free. Pick a cat to see their photos, care details and who to contact."
           : virtual
             ? "Sponsor one cat for ₹3,000 a month. A foster family provides the home. You help with meals, litter and everyday care."
             : "Follow a rescue’s veterinary care and help cover the bill."}
@@ -718,30 +729,53 @@ function Listing({ kind }: { kind: string }) {
               ),
             )}
           </select>
-          <button
-            disabled={msg.startsWith("Checking")}
-            className={"btn small " + (coords ? "dark" : "outline")}
-            aria-pressed={!!coords}
-            onClick={near}
-          >
-            <LocateFixed size={18} />
-            Within 10 km
-          </button>
-          <Apply />
+          {group.every((c) => c.coords) && (
+            <button
+              disabled={msg.startsWith("Checking")}
+              className={"btn small " + (coords ? "dark" : "outline")}
+              aria-pressed={!!coords}
+              onClick={near}
+            >
+              <LocateFixed size={18} />
+              Within 10 km
+            </button>
+          )}
+          <a href="#process" className="under">
+            How adoption works
+          </a>
         </div>
       )}
       {msg && <p role="status">{msg}</p>}
-      <div className="grid routes">
+      <div
+        className={
+          "grid routes " +
+          (regular || virtual ? "roster " : "") +
+          (group.length === 2 ? "pair" : "")
+        }
+      >
         {shown.map((c) => (
           <a href={(virtual ? "#sponsor/" : "#cat/") + c.id} key={c.id}>
-            <Photo id={c.image} />
+            <div className={"cardImage " + c.id}>
+              <Photo id={c.image} />
+              {(regular || virtual) && c.images && c.images.length > 1 && (
+                <span>
+                  <Camera size={16} />
+                  {c.images.length}
+                  {c.video ? " + video" : ""}
+                </span>
+              )}
+            </div>
             <h3>{c.name}</h3>
             <p>
-              {[c.age, c.sex, c.location].filter(Boolean).join(" · ")}
+              {[c.age, c.sex].filter(Boolean).join(" · ")}
+              {c.location && <span className="cardLocation">{c.location}</span>}
               {coords && c.coords
                 ? " · " + distance(coords, c.coords).toFixed(1) + " km"
                 : ""}
             </p>
+            {(regular || virtual) && (
+              <span className="meetLink">Meet {c.name}</span>
+            )}
             {c.goal && <Progress cat={c} />}
           </a>
         ))}

@@ -1,4 +1,4 @@
-import { ivy } from "./ivy";
+import { initialCats } from "./profiles";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 const { DB } = env as unknown as { DB: D1Database };
@@ -64,8 +64,11 @@ export async function GET(req: Request) {
     "SELECT id,profile,edited FROM cats ORDER BY edited DESC",
   ).all<Row>();
   const profiles = results.map(profileFor);
-  if (!profiles.some((c) => c.id === ivy.id))
-    profiles.unshift({ ...ivy, image: ivy.images[0] || "" });
+  for (const cat of initialCats) {
+    const saved = profiles.find((p) => p.id === cat.id);
+    if (!saved) profiles.push({ ...cat, image: cat.images[0] });
+    else if ("video" in cat) saved.video = cat.video;
+  }
   return json({
     editor,
     signedIn: Boolean(req.headers.get("oai-authenticated-user-id")),
@@ -75,7 +78,14 @@ export async function GET(req: Request) {
           .filter((p) => p.status !== "hidden")
           .map((p) =>
             p.status === "adopted"
-              ? { id: p.id, status: p.status, image: p.image }
+              ? {
+                  id: p.id,
+                  status: p.status,
+                  image: p.image,
+                  posted: p.posted,
+                  post: p.post,
+                  happyStory: p.happyStory,
+                }
               : p,
           ),
   });
@@ -90,6 +100,21 @@ const schema = z.object({
   sex: short,
   location: short,
   contact: short,
+  contactName: short,
+  secondName: short,
+  secondPhone: short,
+  posted: z
+    .string()
+    .regex(/^$|^20[0-9]{2}-(0[1-9]|1[0-2])$/)
+    .default(""),
+  post: z
+    .string()
+    .trim()
+    .regex(
+      /^$|^https:\/\/(?:www\.)?instagram\.com\/(?:catadoptdelhi\/)?(?:p|reel)\/[a-zA-Z0-9_-]+\/?$/,
+    )
+    .default(""),
+  happyStory: z.string().trim().max(600).default(""),
   vaccinated: short,
   surgery: short,
   dewormed: short,
@@ -132,12 +157,11 @@ export async function POST(req: Request) {
         .bind(id)
         .first<Row>()
     : null;
-  if (input && !row && id !== ivy.id) return json({}, 404);
+  const initial = initialCats.find((c) => c.id === id);
+  if (input && !row && !initial) return json({}, 404);
   const before: string[] = row
     ? profileFor(row).images
-    : id === ivy.id
-      ? ivy.images
-      : [];
+    : (initial?.images ?? []);
   if (!form.has("order")) order = form.has("photo") ? ["photo"] : before;
   if (
     order.length > 20 ||

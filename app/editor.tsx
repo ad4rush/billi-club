@@ -57,6 +57,9 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
         "profile",
         JSON.stringify({
           ...Object.fromEntries(form),
+          post: String(form.get("post") || "")
+            .trim()
+            .split(/[?#]/)[0],
           virtual: status === "adopt" && form.has("virtual"),
           coords:
             form.get("lat") && form.get("lng")
@@ -123,7 +126,7 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
               onChange={(e) => change(e.target.value)}
             >
               <option value="adopt">Adoption</option>
-              <option value="adopted">Happy tails (photo only)</option>
+              <option value="adopted">Happy tails</option>
               <option value="virtual">Virtual adoption</option>
               <option value="treatment">Treatment fundraiser</option>
               <option value="hidden">Hidden from listings</option>
@@ -205,7 +208,10 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
               "location",
               "vaccinated",
               "surgery",
+              "contactName",
               "contact",
+              "secondName",
+              "secondPhone",
               "dewormed",
               "litter",
               "instagram",
@@ -223,7 +229,10 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
                   name: "Name",
                   age: "Age",
                   sex: "Sex",
-                  contact: "Public contact",
+                  contactName: "Contact name",
+                  contact: "Public phone",
+                  secondName: "Second contact name",
+                  secondPhone: "Second phone",
                 }[k]
               }
               <input
@@ -231,7 +240,12 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
                 required={k === "name"}
                 maxLength={k === "instagram" ? 30 : 100}
                 defaultValue={
-                  c?.[k] ?? (k === "contact" ? "+91 84482 81925" : "")
+                  c?.[k] ??
+                  (k === "contactName"
+                    ? "Shivam"
+                    : k === "contact"
+                      ? "+91 84482 81925"
+                      : "")
                 }
               />
             </label>
@@ -244,6 +258,28 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
             Rescue story
             <textarea name="story" maxLength={5000} defaultValue={c?.story} />
           </label>
+          <fieldset hidden={status !== "adopted"}>
+            <legend>Happy tails timeline</legend>
+            <label>
+              Month shared (optional)
+              <input type="month" name="posted" defaultValue={c?.posted} />
+            </label>
+            <label>
+              Instagram post or reel link (optional)
+              <input type="url" name="post" defaultValue={c?.post} />
+            </label>
+            <label>
+              Public adoption update (optional)
+              <textarea
+                name="happyStory"
+                maxLength={600}
+                defaultValue={c?.happyStory}
+              />
+            </label>
+            <p>
+              Only the cover photo and timeline details appear in Happy tails.
+            </p>
+          </fieldset>
           <label>
             Area latitude (optional)
             <input

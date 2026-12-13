@@ -22,8 +22,9 @@ export const photos = [
   "A black and white cat in an orange harness",
   "A tabby perched on a refrigerator",
   "A cat napping with one paw over its face",
+  "A striped kitten dozing on a woven blanket",
 ];
-export const adopted = [10, 11, 12, 13, 6, 2, 9, 5, 1, 3, 8, 4, 7];
+export const adopted = [10, 14, 11, 12, 13, 6, 2, 9, 5, 1, 3, 8, 4, 7];
 export const position = [
   "",
   "50% 53%",
@@ -39,6 +40,7 @@ export const position = [
   "50% 57%",
   "50% 38%",
   "50% 42%",
+  "50% 50%",
 ];
 export type Cat = {
   id: string;
@@ -55,6 +57,13 @@ export type Cat = {
   dewormed?: string;
   litter?: string;
   instagram?: string;
+  contactName?: string;
+  secondName?: string;
+  secondPhone?: string;
+  video?: string;
+  posted?: string;
+  post?: string;
+  happyStory?: string;
   vaccinated: string;
   surgery: string;
   contact: string;

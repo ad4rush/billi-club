@@ -114,7 +114,7 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
       cat?.status === "virtual" || (cat?.status === "adopt" && !!cat.virtual),
     fixed = surgery || virtual;
   const [monthly, month] = useState(false),
-    [amount, change] = useState(fixed ? (surgery ? "4500" : "3000") : "1000"),
+    [amount, change] = useState(fixed ? (surgery ? "4500" : "3000") : "250"),
     [cover, tick] = useState(false),
     [gateway, method] = useState(false),
     [name, setName] = useState(""),
@@ -230,8 +230,8 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
         )}
         {!fixed && (
           <>
-            <div className="switch">
-              {[250, 500, 1000].map((n) => (
+            <div className="switch amounts">
+              {[250, 500, 1000, 5000].map((n) => (
                 <button
                   key={n}
                   aria-pressed={base === n}
