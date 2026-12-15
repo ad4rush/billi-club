@@ -82,6 +82,7 @@ function Header({ route }: { route: string }) {
         <nav className={open ? "show" : ""}>
           {[
             ["adopt", "Adopt & foster"],
+            ["happy", "Happy tails"],
             ["options", "Ways to help"],
             ["about", "Our story"],
             ["care", "Cat care"],

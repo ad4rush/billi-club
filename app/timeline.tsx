@@ -31,12 +31,15 @@ export function memories(profiles: Cat[]): Memory[] {
   return [
     ...profiles.filter((c) => c.status === "adopted"),
     ...archive,
-    ...instagram.map(([image, posted, post, alt]) => ({
-      image,
-      posted,
-      post,
-      alt,
-    })),
+    ...(instagram as [string, string, string, string, string?][]).map(
+      ([image, posted, post, alt, happyStory]) => ({
+        image,
+        posted,
+        post,
+        alt,
+        happyStory,
+      }),
+    ),
   ].sort((a, b) => (b.posted || "").localeCompare(a.posted || ""));
 }
 function monthLabel(month?: string) {

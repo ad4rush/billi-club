@@ -969,7 +969,10 @@ header.over {
 }
 nav {
   font-weight: 500;
-  gap: clamp(24px, 3vw, 52px);
+  gap: clamp(16px, 2vw, 38px);
+}
+nav > a {
+  white-space: nowrap;
 }
 nav a,
 footer a {
@@ -1887,13 +1890,21 @@ h2 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px 18px;
 }
+.monthGrid article {
+  display: flex;
+  flex-direction: column;
+}
 .monthGrid .frame {
   display: block;
+  flex: none;
   aspect-ratio: 1.12;
   width: 100%;
 }
 .monthGrid p {
-  margin: 12px 0;
+  margin: 12px 0 0;
+  font-size: 0.96rem;
+  line-height: 1.48;
+  color: #534b49;
   overflow-wrap: anywhere;
 }
 .sourceLink {
