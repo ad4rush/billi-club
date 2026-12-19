@@ -350,7 +350,13 @@ export function Surgeries({ manage = false }: { manage?: boolean }) {
               Covered
             </div>
             <div>
-              <strong>{money(remaining!)}</strong>Still needed
+              <strong>{money(remaining!)}</strong>
+              {remaining === 0 ? "Outstanding" : "Still needed"}
+              {remaining === 0 && (
+                <a className="nextSurgeryLink" href="#donate/surgery">
+                  Sponsor the next surgery
+                </a>
+              )}
             </div>
           </div>
           {rows!.map((row) => (

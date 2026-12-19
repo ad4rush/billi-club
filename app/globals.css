@@ -2050,6 +2050,19 @@ footer a.igProfile:not(.logo) {
 .ledgerStats,.futureFund {background:var(--cream);border-radius:24px;padding:clamp(18px,4vw,34px)}
 .ledgerStats {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:10px}
 .ledgerStats strong {display:block;font:700 clamp(1.45rem,4vw,2.25rem)/1.35 Book,serif;color:var(--red)}
+.nextSurgeryLink {
+  display: block;
+  width: fit-content;
+  padding-top: 5px;
+  min-height: 24px;
+  color: var(--red);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-wrap: balance;
+}
+.nextSurgeryLink:hover {color: var(--ink)}
 .billRow {display:flex;align-items:flex-start;gap:24px;padding:32px 0;border-bottom:1px solid var(--line)}
 .patient {width:104px;height:104px;object-fit:cover;border-radius:24px;display:grid;place-items:center;background:var(--cream);color:var(--red);flex:none}
 .billBody {flex:1;min-width:0;overflow-wrap:anywhere}
