@@ -87,6 +87,7 @@ const schema = z.object({
   sex: short,
   location: short,
   contact: short,
+  bondedPair: z.boolean().default(false),
   whatsappOnly: z.boolean().default(false),
   contactName: short,
   secondName: short,

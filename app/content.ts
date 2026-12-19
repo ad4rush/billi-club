@@ -71,6 +71,7 @@ export type Cat = {
   vaccinated: string;
   surgery: string;
   contact: string;
+  bondedPair?: boolean;
   whatsappOnly?: boolean;
   status: "adopt" | "virtual" | "adopted" | "hidden" | "treatment";
   goal?: number;

@@ -826,7 +826,9 @@ function Listing({ kind }: { kind: string }) {
             </div>
             <h3>{c.name}</h3>
             <p>
-              {[c.age, c.sex].filter(Boolean).join(" · ")}
+              {[c.age, c.bondedPair ? "Bonded pair" : c.sex]
+                .filter(Boolean)
+                .join(" · ")}
               {c.location && <span className="cardLocation">{c.location}</span>}
               {coords && c.coords
                 ? " · " + distance(coords, c.coords).toFixed(1) + " km"
@@ -834,7 +836,11 @@ function Listing({ kind }: { kind: string }) {
             </p>
             {(regular || virtual) && (
               <span className="meetLink">
-                {virtual ? "Sponsor" : "Meet"} {c.name}
+                {c.bondedPair
+                  ? virtual
+                    ? "Sponsor both kittens"
+                    : "Meet both kittens"
+                  : (virtual ? "Sponsor " : "Meet ") + c.name}
               </span>
             )}
             {c.goal && <Progress cat={c} />}

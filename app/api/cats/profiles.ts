@@ -60,4 +60,22 @@ export const cheeku = {
   bio: "Cheeku is a young tabby with a striped coat and bright green eyes. He’s looking for a home in Delhi. Message Shivam on WhatsApp to ask about meeting him.",
   images: Array.from({ length: 11 }, (_, i) => "/cheeku/" + (i + 1) + ".jpg"),
 };
-export const initialCats = [cheeku, granger, ivy];
+const gingerPair = {
+  id: "ginger-pair",
+  name: "Ginger kittens",
+  bondedPair: true,
+  sex: "Unknown",
+  age: "1 month",
+  location: "Tikona Park, Malviya Nagar",
+  dewormed: "Yes",
+  litter: "Yes",
+  contactName: "Adoption contact",
+  contact: "+91 95282 86272",
+  status: "adopt",
+  bio: "These two friendly, playful kittens love each other’s company. They’re bonded and need a home where they can stay together.",
+  images: Array.from(
+    { length: 6 },
+    (_, i) => "/ginger-pair/" + (i + 1) + ".jpg",
+  ),
+};
+export const initialCats = [gingerPair, cheeku, granger, ivy];

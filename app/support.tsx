@@ -184,7 +184,9 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
           {surgery
             ? "Sponsor a surgery"
             : virtual
-              ? "Sponsor " + purpose
+              ? cat?.bondedPair
+                ? "Sponsor the pair"
+                : "Sponsor " + purpose
               : cat
                 ? "Help " + purpose
                 : "Help a cat today."}
@@ -193,7 +195,9 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
           {surgery
             ? "Your ₹4,500 gift goes towards the next spay or neuter."
             : virtual
-              ? "One month of sponsorship covers food, litter and everyday care."
+              ? cat?.bondedPair
+                ? "One monthly gift helps care for both kittens together."
+                : "One month of sponsorship covers food, litter and everyday care."
               : cat
                 ? cat.bio
                 : "Your gift helps Shivam pay for food, litter and vet visits for rescued cats in Delhi."}

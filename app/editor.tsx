@@ -69,6 +69,7 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
         "profile",
         JSON.stringify({
           ...Object.fromEntries(form),
+          bondedPair: form.has("bondedPair"),
           whatsappOnly: form.has("whatsappOnly"),
           post: String(form.get("post") || "")
             .trim()
@@ -256,15 +257,21 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
               />
             </label>
           ))}
-          <label>
-            <span>
-              <input
-                type="checkbox"
-                name="whatsappOnly"
-                defaultChecked={c?.whatsappOnly}
-              />{" "}
-              WhatsApp only for the primary contact
-            </span>
+          <label className="check">
+            <input
+              type="checkbox"
+              name="bondedPair"
+              defaultChecked={c?.bondedPair}
+            />
+            Bonded pair · adopt together
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              name="whatsappOnly"
+              defaultChecked={c?.whatsappOnly}
+            />{" "}
+            WhatsApp only for the primary contact
           </label>
           <label>
             About this cat or treatment
