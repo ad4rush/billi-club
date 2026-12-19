@@ -8,6 +8,18 @@ import bill590 from "./590.jpg?inline";
 import cat524 from "./cat524.jpg?inline";
 import cat575 from "./cat575.jpg?inline";
 import cat590 from "./cat590.jpg?inline";
+import preview524 from "./cat524.webp?inline";
+import preview575 from "./cat575.webp?inline";
+import preview590 from "./cat590.webp?inline";
+
+// Include the three small legacy previews in the list response. New uploads
+// use lazy R2 thumbnails so the list stays small as the archive grows.
+const previews: Record<string, string> = {
+  cat524: preview524,
+  cat575: preview575,
+  cat590: preview590,
+};
+const thumbnailKey = (key: string) => key.replace(/\.jpg$/, ".thumb.jpg");
 
 const { DB, BUCKET } = env as unknown as { DB: D1Database; BUCKET: R2Bucket };
 const headers = {
@@ -84,7 +96,13 @@ export async function GET(req: Request) {
     )
       return json({}, 404);
     const key =
-      asset === "bill" ? row.bill : asset === "photo" ? row.photo : null;
+      asset === "bill"
+        ? row.bill
+        : asset === "photo"
+          ? row.photo
+          : asset === "preview" && row.photo?.startsWith("surgeries/")
+            ? thumbnailKey(row.photo)
+            : null;
     if (!key) return json({}, 404);
     const fileHeaders = { ...headers, "Content-Type": "image/jpeg" };
     if (originals[key]) {
@@ -109,6 +127,7 @@ export async function GET(req: Request) {
         return {
           ...r,
           photo: r.photo ? path + "photo" : null,
+          preview: r.photo ? (previews[r.photo] ?? path + "preview") : null,
           bill: r.bill && (r.share_bill || admin) ? path + "bill" : null,
         };
       }),
@@ -150,6 +169,20 @@ export async function POST(req: Request) {
       return json({}, 400);
     const key = "surgeries/" + crypto.randomUUID() + ".jpg";
     files[field] = key;
+    if (field === "photo") {
+      const preview = form.get("preview");
+      if (
+        !(preview instanceof File) ||
+        preview.type !== "image/jpeg" ||
+        preview.size > 100000
+      )
+        return json({}, 400);
+      const bytes = await preview.arrayBuffer();
+      const prefix = new Uint8Array(bytes);
+      if (prefix[0] !== 255 || prefix[1] !== 216 || prefix[2] !== 255)
+        return json({}, 400);
+      uploads.set(thumbnailKey(key), bytes);
+    }
     uploads.set(key, data);
   }
   const values = [
@@ -183,7 +216,9 @@ export async function POST(req: Request) {
   for (const field of ["bill", "photo"] as const) {
     const previous = old?.[field];
     if (previous?.startsWith("surgeries/") && previous !== files[field])
-      await BUCKET.delete(previous).catch(() => {});
+      await BUCKET.delete(
+        field === "photo" ? [previous, thumbnailKey(previous)] : previous,
+      ).catch(() => {});
   }
   return json({ ok: true });
 }

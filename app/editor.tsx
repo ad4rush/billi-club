@@ -1,16 +1,34 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { Cat } from "./content";
-export async function compress(photo: File, preview = false) {
+export async function compress(
+  photo: File,
+  preview: boolean | "square" = false,
+) {
   const img = await createImageBitmap(photo);
   const canvas = document.createElement("canvas");
   const ratio = Math.min(
     1,
     (preview ? 480 : 1200) / Math.max(img.width, img.height),
   );
-  canvas.width = img.width * ratio;
-  canvas.height = img.height * ratio;
-  canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const side = Math.min(img.width, img.height);
+  const width = preview === "square" ? side : img.width;
+  const height = preview === "square" ? side : img.height;
+  canvas.width = preview === "square" ? Math.min(208, side) : img.width * ratio;
+  canvas.height = preview === "square" ? canvas.width : img.height * ratio;
+  canvas
+    .getContext("2d")!
+    .drawImage(
+      img,
+      (img.width - width) / 2,
+      (img.height - height) / 2,
+      width,
+      height,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
   img.close();
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(

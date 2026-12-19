@@ -13,6 +13,7 @@ type Entry = {
   total: number;
   covered: number;
   photo: string | null;
+  preview: string | null;
   bill: string | null;
   share_bill: number;
   published: number;
@@ -38,12 +39,13 @@ function RecordCard({ row }: { row: Entry }) {
   const [amount, set] = useState(String(due));
   return (
     <article className="billRow">
-      {row.photo ? (
+      {row.photo && row.preview ? (
         <a href={row.photo} target="_blank" rel="noreferrer">
           <img
             className="patient"
             loading="lazy"
-            src={row.photo}
+            decoding="async"
+            src={row.preview}
             alt={row.cat}
           />
         </a>
@@ -166,8 +168,12 @@ export function Surgeries({ manage = false }: { manage?: boolean }) {
         return say("The amount covered can’t exceed the bill.");
       for (const field of ["photo", "bill"]) {
         const file = data.get(field);
-        if (file instanceof File && file.size)
+        if (file instanceof File && file.size) {
           data.set(field, await compress(file), field + ".jpg");
+          if (field === "photo") {
+            data.set("preview", await compress(file, "square"), "preview.jpg");
+          }
+        }
       }
       const res = await fetch(endpoint, { method: "POST", body: data });
       if (res.status === 409)

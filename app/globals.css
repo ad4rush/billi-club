@@ -1,33 +1,40 @@
 @font-face {
+  font-display: swap;
   font-family: DM;
   src: url(/fonts/2.ttf);
 }
 @font-face {
+  font-display: swap;
   font-family: DM;
   src: url(/fonts/3.ttf);
   font-weight: 500;
 }
 @font-face {
+  font-display: swap;
   font-family: DM;
   src: url(/fonts/4.ttf);
   font-weight: 600;
 }
 @font-face {
+  font-display: swap;
   font-family: DM;
   src: url(/fonts/5.ttf);
   font-weight: 700;
 }
 @font-face {
+  font-display: swap;
   font-family: DM;
   src: url(/fonts/6.ttf);
   font-weight: 800;
 }
 @font-face {
+  font-display: swap;
   font-family: Fraunces;
   src: url(/fonts/7.ttf);
   font-weight: 700;
 }
 @font-face {
+  font-display: swap;
   font-family: Hand;
   src: url(/fonts/1.ttf);
 }
