@@ -30,6 +30,12 @@ export function Portrait({
   const touch = useRef<number | null>(null);
   const multi = images.length > 1;
 
+  const group = cat.bondedPair || !!cat.kittenCount;
+  const subject = cat.bondedPair
+    ? "both kittens"
+    : cat.kittenCount
+      ? "the kittens"
+      : cat.name;
   const ig = cat.instagram?.replace(/^@/, "");
   function cycle(step: number) {
     choose((i) => (i + step + images.length) % images.length);
@@ -137,11 +143,20 @@ export function Portrait({
             <em>
               {cat.bondedPair && cat.name === "Ginger kittens"
                 ? "the ginger kittens"
-                : cat.name}
+                : cat.kittenCount
+                  ? "the " + cat.name
+                  : cat.name}
             </em>
           </h1>
           <div className="identity">
-            {[cat.age, cat.bondedPair ? "2 kittens" : cat.sex]
+            {[
+              cat.age,
+              cat.bondedPair
+                ? "2 kittens"
+                : cat.kittenCount
+                  ? cat.kittenCount + " kittens"
+                  : cat.sex,
+            ]
               .filter(Boolean)
               .join(" · ")}
             {cat.location && (
@@ -152,10 +167,10 @@ export function Portrait({
             )}
           </div>
           {cat.bio && <p>{cat.bio}</p>}
-          {virtual && cat.bondedPair ? (
+          {virtual && group ? (
             <p>
               <strong>₹3,000 for one month</strong> helps with food, litter and
-              care for both kittens while they wait for a home.
+              care for {subject} while they wait for a home.
             </p>
           ) : virtual ? (
             <p>
@@ -183,7 +198,9 @@ export function Portrait({
                 <Heart />
                 {cat.bondedPair
                   ? "Apply to adopt both"
-                  : "Apply to adopt " + cat.name}
+                  : cat.kittenCount
+                    ? "Apply to adopt"
+                    : "Apply to adopt " + cat.name}
               </a>
             )}
             {!virtual && (
@@ -199,13 +216,11 @@ export function Portrait({
           </div>
           {virtual && cat.status === "adopt" ? (
             <a href={"#cat/" + cat.id} className="other">
-              Interested in bringing{" "}
-              {cat.bondedPair ? "both kittens" : cat.name} home?
+              Interested in bringing {subject} home?
             </a>
           ) : !virtual ? (
             <a href={"#sponsor/" + cat.id} className="other">
-              Support {cat.bondedPair ? "both kittens" : cat.name} through
-              virtual adoption
+              Support {subject} through virtual adoption
             </a>
           ) : null}
         </div>
@@ -309,7 +324,7 @@ export function Portrait({
       </div>
       {multi && (
         <section className="allPhotos">
-          <h2>More of {cat.bondedPair ? "the pair" : cat.name}</h2>
+          <h2>More of {subject}</h2>
           <div>
             {images.map((photo, i) => (
               <button

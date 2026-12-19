@@ -826,7 +826,14 @@ function Listing({ kind }: { kind: string }) {
             </div>
             <h3>{c.name}</h3>
             <p>
-              {[c.age, c.bondedPair ? "Bonded pair" : c.sex]
+              {[
+                c.age,
+                c.bondedPair
+                  ? "Bonded pair"
+                  : c.kittenCount
+                    ? c.kittenCount + " kittens"
+                    : c.sex,
+              ]
                 .filter(Boolean)
                 .join(" · ")}
               {c.location && <span className="cardLocation">{c.location}</span>}
@@ -840,7 +847,8 @@ function Listing({ kind }: { kind: string }) {
                   ? virtual
                     ? "Sponsor both kittens"
                     : "Meet both kittens"
-                  : (virtual ? "Sponsor " : "Meet ") + c.name}
+                  : (virtual ? "Sponsor " : "Meet ") +
+                    (c.kittenCount ? "the kittens" : c.name)}
               </span>
             )}
             {c.goal && <Progress cat={c} />}

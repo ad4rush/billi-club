@@ -78,4 +78,22 @@ const gingerPair = {
     (_, i) => "/ginger-pair/" + (i + 1) + ".jpg",
   ),
 };
-export const initialCats = [gingerPair, cheeku, granger, ivy];
+const azadpur = {
+  id: "azadpur",
+  name: "Azadpur kittens",
+  kittenCount: 3,
+  age: "3 months",
+  sex: "Male",
+  location: "Azadpur, Delhi",
+  vaccinated: "Yes",
+  dewormed: "Yes",
+  surgery: "Not neutered",
+  litter: "Yes",
+  contactName: "Adoption contact",
+  contact: "+91 95829 66454",
+  instagram: "atul.narang",
+  status: "adopt",
+  bio: "These three brothers lost their mother. Their caregiver in Azadpur is looking for safe, loving homes for them. All three are vaccinated, dewormed and litter trained.",
+  images: Array.from({ length: 11 }, (_, i) => "/azadpur/" + (i + 1) + ".jpg"),
+};
+export const initialCats = [azadpur, gingerPair, cheeku, granger, ivy];

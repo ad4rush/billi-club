@@ -69,6 +69,9 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
         "profile",
         JSON.stringify({
           ...Object.fromEntries(form),
+          kittenCount: form.has("bondedPair")
+            ? undefined
+            : Number(form.get("kittenCount")) || undefined,
           bondedPair: form.has("bondedPair"),
           whatsappOnly: form.has("whatsappOnly"),
           post: String(form.get("post") || "")
@@ -257,6 +260,16 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
               />
             </label>
           ))}
+          <label>
+            Kittens in a shared listing (optional)
+            <input
+              type="number"
+              min="2"
+              max="30"
+              name="kittenCount"
+              defaultValue={c?.kittenCount}
+            />
+          </label>
           <label className="check">
             <input
               type="checkbox"
