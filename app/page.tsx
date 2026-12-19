@@ -85,10 +85,10 @@ function Header({ route }: { route: string }) {
           {[
             ["adopt", "Adopt & foster"],
             ["happy", "Happy tails"],
+            ["surgery", "Surgeries"],
             ["options", "Ways to help"],
             ["about", "Our story"],
             ["care", "Cat care"],
-            ["contact", "Contact"],
           ].map(([id, label]) => (
             <a
               key={id}

@@ -1,4 +1,5 @@
 import { initialCats } from "../cats/profiles";
+import { surgerySponsorship } from "../../content";
 import { env } from "cloudflare:workers";
 async function category(id: string) {
   if (
@@ -114,7 +115,7 @@ export async function POST(request: Request) {
   const status = await category(id);
   const valid =
     id === "general" ||
-    (id === "surgery" && !monthly && base === 4500) ||
+    (id === "surgery" && !monthly && base === surgerySponsorship) ||
     (status === "virtual" && base === 3000) ||
     (status === "treatment" && !monthly);
   if (

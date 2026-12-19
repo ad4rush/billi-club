@@ -974,6 +974,15 @@ nav {
 nav > a {
   white-space: nowrap;
 }
+@media (min-width: 961px) and (max-width: 1150px) {
+  .wrap.bar {
+    width: 94%;
+  }
+  .bar nav {
+    gap: 16px;
+    font-size: 1rem;
+  }
+}
 nav a,
 footer a {
   transition: color 0.25s;

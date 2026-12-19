@@ -6,6 +6,7 @@ import bill575 from "./575.jpg?inline";
 import bill590 from "./590.jpg?inline";
 
 import cat524 from "./cat524.jpg?inline";
+import cat575 from "./cat575.jpg?inline";
 import cat590 from "./cat590.jpg?inline";
 
 const { DB, BUCKET } = env as unknown as { DB: D1Database; BUCKET: R2Bucket };
@@ -33,23 +34,31 @@ const originals: Record<string, string> = {
   "575": bill575,
   "590": bill590,
   cat524,
+  cat575,
   cat590,
 };
 // The rescuer’s latest update supersedes the initial voice notes. The handwritten day on bill 524 is unclear.
 const firstBills = [
-  ["590", "2026-12-12", 5000, 0, "Grey tabby", "cat590"],
-  ["575", "2026-12-06", 4500, 4500, "Community cat", null],
-  ["524", "2026-11", 5500, 0, "Calico cat", "cat524"],
+  ["590", "2026-12-12", 5000, 5000, "Grey tabby", "cat590"],
+  ["575", "2026-12-06", 4500, 4500, "Community cat", "cat575"],
+  ["524", "2026-11", 5500, 5500, "Calico cat", "cat524"],
 ] as const;
 async function list() {
   const rows = await DB.prepare(
     "SELECT * FROM surgeries ORDER BY performed DESC, id DESC",
   ).all<RecordRow>();
-  if (rows.results.length) return rows.results;
+  // Version 2 records the confirmed coverage and the photo for 575.
+  // Editor saves use timestamps and always take precedence over seed updates.
+  if (rows.results.length && !rows.results.some((r) => r.edited === 1))
+    return rows.results;
   await DB.batch(
     firstBills.map(([id, date, total, covered, cat, photo]) =>
       DB.prepare(
-        "INSERT OR IGNORE INTO surgeries(id,cat,performed,procedure_type,total,covered,bill,photo,share_bill,published,edited) VALUES(?,?,?,?,?,?,?,?,1,1,1)",
+        `INSERT INTO surgeries(id,cat,performed,procedure_type,total,covered,bill,photo,share_bill,published,edited)
+         VALUES(?,?,?,?,?,?,?,?,1,1,2)
+         ON CONFLICT(id) DO UPDATE SET
+           covered=excluded.covered, photo=COALESCE(surgeries.photo,excluded.photo), edited=2
+         WHERE surgeries.edited=1`,
       ).bind(id, cat, date, "Sterilization", total, covered, id, photo),
     ),
   );

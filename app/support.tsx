@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { Check, Copy, Heart, QrCode, ShoppingBag } from "lucide-react";
-import { Cat, wish } from "./content";
+import { Cat, surgerySponsorship, wish } from "./content";
 const upi = "catadoptdelhi@ptaxis";
 export const money = (n: number) =>
   "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
@@ -113,7 +113,9 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
   const virtual = cat?.status === "virtual" || cat?.status === "adopt",
     fixed = surgery || virtual;
   const [monthly, month] = useState(false),
-    [amount, change] = useState(fixed ? (surgery ? "4500" : "3000") : "250"),
+    [amount, change] = useState(
+      surgery ? String(surgerySponsorship) : virtual ? "3000" : "250",
+    ),
     [cover, tick] = useState(false),
     [gateway, method] = useState(false),
     [name, setName] = useState(""),
@@ -195,7 +197,7 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
         </h1>
         <p>
           {surgery
-            ? "Your ₹4,500 gift goes towards the next spay or neuter."
+            ? `Your ${money(surgerySponsorship)} gift goes towards the next spay or neuter.`
             : virtual
               ? cat?.bondedPair
                 ? "One monthly gift helps care for both kittens together."

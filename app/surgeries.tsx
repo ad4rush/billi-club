@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Check, Heart, ReceiptText, PawPrint } from "lucide-react";
 import { UPI, money } from "./support";
+import { surgerySponsorship } from "./content";
 import { compress } from "./editor";
 
 type Entry = {
@@ -360,10 +361,11 @@ export function Surgeries({ manage = false }: { manage?: boolean }) {
       <div className="futureFund">
         <h3>Sponsor the next surgery</h3>
         <p>
-          ₹4,500 helps cover a future spay or neuter. The final bill can vary.
+          {money(surgerySponsorship)} helps cover a future spay or neuter. The
+          final bill can vary.
         </p>
         <a className="btn dark small" href="#donate/surgery">
-          Sponsor for ₹4,500
+          Sponsor for {money(surgerySponsorship)}
         </a>
       </div>
     </div>

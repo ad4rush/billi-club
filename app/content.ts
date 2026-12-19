@@ -3,6 +3,7 @@ export function thumbnail(id: number | string) {
   if (file.startsWith("/api/cats?")) return file + "&preview=1";
   return "/previews" + file.replace(/\.[^.]+$/, ".webp");
 }
+export const surgerySponsorship = 5000;
 export const wish =
   "https://www.amazon.in/hz/wishlist/ls/OSH1K2BOCLSG?ref_=wl_share";
 export function form(foster = false, name = "") {
