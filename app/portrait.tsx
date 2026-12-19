@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Heart,
   Phone,
+  MessageCircle,
   MapPin,
   X,
   Expand,
@@ -247,9 +248,26 @@ export function Portrait({
                 <a
                   key={i}
                   className="contactLine"
-                  href={"tel:" + phone.replace(/[^+0-9]/g, "")}
+                  href={
+                    i === 0 && cat.whatsappOnly
+                      ? "https://wa.me/" +
+                        phone.replace(/\D/g, "") +
+                        "?text=" +
+                        encodeURIComponent(
+                          "Hi, I’d like to ask about adopting " +
+                            cat.name +
+                            ".",
+                        )
+                      : "tel:" + phone.replace(/[^+0-9]/g, "")
+                  }
                 >
-                  <Phone size={17} />
+                  {i === 0 && cat.whatsappOnly ? (
+                    <>
+                      <MessageCircle size={17} /> WhatsApp only ·{" "}
+                    </>
+                  ) : (
+                    <Phone size={17} />
+                  )}
                   {name && name + " · "}
                   {phone}
                 </a>

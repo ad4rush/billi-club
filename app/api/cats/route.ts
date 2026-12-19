@@ -1,3 +1,4 @@
+import { canWrite, identity, onSites } from "../auth";
 import { initialCats } from "./profiles";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
@@ -7,26 +8,6 @@ const json = (value: unknown, status = 200) =>
     status,
     headers: { "Cache-Control": "private, no-store" },
   });
-async function canManage(req: Request) {
-  const email = req.headers
-    .get("oai-authenticated-user-email")
-    ?.trim()
-    .toLowerCase();
-  if (!email || !req.headers.get("oai-authenticated-user-id")) return false;
-  if (["adarsh22024@iiitd.ac.in", "catadoptdelhi@gmail.com"].includes(email))
-    return true;
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(email),
-  );
-  return (
-    Array.from(new Uint8Array(digest), (b) =>
-      b.toString(16).padStart(2, "0"),
-    ).join("") ===
-    "41f68b74b2db87e4a6526cf4656b42b532347579459225b4e4660696d9c9b4d4"
-  );
-}
-
 type Row = { id: string; profile: string; edited: number };
 function profileFor(row: Row) {
   const p = JSON.parse(row.profile);
@@ -39,7 +20,7 @@ export async function GET(req: Request) {
   const params = new URL(req.url).searchParams,
     id = params.get("photo"),
     asset = params.get("asset");
-  const editor = await canManage(req);
+  const { editor, signedIn } = await identity(req);
   if (id) {
     const field =
       params.get("preview") === "1"
@@ -77,7 +58,8 @@ export async function GET(req: Request) {
   }
   return json({
     editor,
-    signedIn: Boolean(req.headers.get("oai-authenticated-user-id")),
+    signedIn,
+    cloudflare: !onSites(req),
     profiles: editor
       ? profiles
       : profiles
@@ -105,6 +87,7 @@ const schema = z.object({
   sex: short,
   location: short,
   contact: short,
+  whatsappOnly: z.boolean().default(false),
   contactName: short,
   secondName: short,
   secondPhone: short,
@@ -136,11 +119,7 @@ const schema = z.object({
   goal: z.number().positive().int().max(10000000).optional(),
 });
 export async function POST(req: Request) {
-  if (
-    !(await canManage(req)) ||
-    req.headers.get("origin") !== new URL(req.url).origin
-  )
-    return json({}, 403);
+  if (!(await canWrite(req))) return json({}, 403);
   if (Number(req.headers.get("content-length")) > 23000000)
     return json({}, 413);
   const form = await req.formData();

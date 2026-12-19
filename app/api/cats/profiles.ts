@@ -42,4 +42,22 @@ export const granger = {
   images: ["/granger/cover.jpg", "/granger/toy.jpg", "/granger/side.jpg"],
   video: "/granger/friend.mp4",
 };
-export const initialCats = [granger, ivy];
+export const cheeku = {
+  id: "cheeku",
+  name: "Cheeku",
+  sex: "Male",
+  age: "10–11 months",
+  location: "Sonia Vihar, Delhi",
+  vaccinated: "Yes",
+  surgery: "Neutered",
+  dewormed: "Yes",
+  litter: "Yes",
+  contactName: "Shivam",
+  contact: "+91 84482 81925",
+  whatsappOnly: true,
+  instagram: "catadoptdelhi",
+  status: "adopt",
+  bio: "Cheeku is a young tabby with a striped coat and bright green eyes. He’s looking for a home in Delhi. Message Shivam on WhatsApp to ask about meeting him.",
+  images: Array.from({ length: 11 }, (_, i) => "/cheeku/" + (i + 1) + ".jpg"),
+};
+export const initialCats = [cheeku, granger, ivy];

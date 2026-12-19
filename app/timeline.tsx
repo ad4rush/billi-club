@@ -1,3 +1,4 @@
+import recent from "./recent-stories.json";
 import instagram from "./archive.json";
 import { Camera } from "lucide-react";
 import { Cat, adoptedPhotos, photos } from "./content";
@@ -16,12 +17,14 @@ const sources: Record<number, [string, string]> = {
   3: ["2026-11", "DgKjNC_mDDt"],
   4: ["2026-11", "Df9rdjaEq5R"],
   8: ["2026-11", "DfpMLaImHdh"],
+  9: ["2026-10", "De_ubGHGJ0h"],
 };
 export function memories(profiles: Cat[]): Memory[] {
   const archive = adoptedPhotos.map((image) => {
     const [posted, slug] = sources[image] || [];
     return {
       image,
+      happyStory: (recent as Record<string, string>)[image],
       posted,
       post: slug
         ? "https://www.instagram.com/catadoptdelhi/p/" + slug + "/"

@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { Check, Copy, Heart, QrCode, ShoppingBag } from "lucide-react";
 import { Cat, wish } from "./content";
 const upi = "catadoptdelhi@ptaxis";
-const money = (n: number) =>
+export const money = (n: number) =>
   "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 export function Progress({ cat }: { cat: Cat }) {
   const [fund, set] = useState<{
@@ -59,7 +59,7 @@ export function Progress({ cat }: { cat: Cat }) {
     </div>
   );
 }
-function UPI({ total, purpose }: { total: number; purpose: string }) {
+export function UPI({ total, purpose }: { total: number; purpose: string }) {
   const link =
     "upi://pay?pa=" +
     encodeURIComponent(upi) +
@@ -191,7 +191,7 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
         </h1>
         <p>
           {surgery
-            ? "One gift of ₹4,500 sponsors a spay or neuter."
+            ? "Your ₹4,500 gift goes towards the next spay or neuter."
             : virtual
               ? "One month of sponsorship covers food, litter and everyday care."
               : cat

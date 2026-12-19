@@ -31,12 +31,14 @@ import {
 } from "./content";
 import { memories, Timeline, Source } from "./timeline";
 import { Portrait } from "./portrait";
+import { Surgeries } from "./surgeries";
 import { Editor } from "./editor";
 import { Donate, Progress } from "./support";
 const Catalog = React.createContext<{
   profiles: Cat[];
   editor: boolean;
   signedIn?: boolean;
+  cloudflare?: boolean;
 }>({
   profiles: [],
   editor: false,
@@ -312,7 +314,7 @@ function Options() {
           [
             "surgery",
             "Sponsor a surgery",
-            "Cover one spay or neuter for ₹4,500.",
+            "View spay and neuter bills or help cover a surgery.",
           ],
           [
             "treatment",
@@ -930,21 +932,6 @@ function Info({ route }: { route: string }) {
         <Apply foster />
       </>,
     ],
-    surgery: [
-      "Sponsor a spay or neuter",
-      5,
-      "₹4,500 sponsors one cat’s surgery through our animal birth control work in Delhi.",
-      <>
-        <p>
-          Spaying and neutering help prevent unplanned litters. Shivam works
-          with a veterinarian to arrange each procedure.
-        </p>
-        <a href="#donate/surgery" className="btn orange">
-          <Heart />
-          Sponsor for ₹4,500
-        </a>
-      </>,
-    ],
     supplies: [
       "Send supplies",
       6,
@@ -1009,7 +996,7 @@ function Care() {
   );
 }
 function Page({ route, id }: { route: string; id: string }) {
-  const { profiles, editor, signedIn } = React.useContext(Catalog);
+  const { profiles, editor, signedIn, cloudflare } = React.useContext(Catalog);
   const cat = profiles.find(
     (c) => c.id === id && c.status !== "adopted" && c.status !== "hidden",
   );
@@ -1047,28 +1034,43 @@ function Page({ route, id }: { route: string; id: string }) {
       );
     case "options":
       return <Options />;
+    case "surgery":
+      return <Surgeries />;
+    case "records":
     case "manage":
       return editor ? (
-        <Editor profiles={profiles} />
+        route === "records" ? (
+          <Surgeries manage />
+        ) : (
+          <Editor profiles={profiles} />
+        )
       ) : (
         <div className="wrap block">
           <h1>Manage cats</h1>
           <p>
             {signedIn
               ? "This account can’t manage listings. Switch to an authorised account."
-              : "Sign in with your authorised ChatGPT account to manage cats and fundraisers."}
+              : "Sign in with your authorised account to manage cats and fundraisers."}
           </p>
           <div className="actions">
             <a
               target="_top"
               href={
-                signedIn
-                  ? "/signout-with-chatgpt?return_to=%2F%3Fadmin%3D1"
-                  : "/signin-with-chatgpt?return_to=%2F%3Fadmin%3D1"
+                cloudflare
+                  ? signedIn
+                    ? "/cdn-cgi/access/logout"
+                    : "/admin"
+                  : signedIn
+                    ? "/signout-with-chatgpt?return_to=%2F%3Fadmin%3D1"
+                    : "/signin-with-chatgpt?return_to=%2F%3Fadmin%3D1"
               }
               className="btn orange"
             >
-              {signedIn ? "Sign out" : "Sign in with ChatGPT"}
+              {signedIn
+                ? "Sign out"
+                : cloudflare
+                  ? "Sign in with Cloudflare Access"
+                  : "Sign in with ChatGPT"}
             </a>
           </div>
         </div>
@@ -1105,7 +1107,6 @@ function Page({ route, id }: { route: string; id: string }) {
       return <Care />;
     case "supplies":
     case "about":
-    case "surgery":
     case "foster":
       return <Info route={route} />;
     default:
@@ -1123,6 +1124,7 @@ export default function App() {
     profiles: Cat[];
     editor: boolean;
     signedIn?: boolean;
+    cloudflare?: boolean;
   } | null>(null);
   useEffect(() => {
     fetch("/api/cats")
@@ -1154,7 +1156,9 @@ export default function App() {
           {!hash ||
           (!catalog &&
             (id ||
-              ["manage", "adopt", "virtual", "treatment"].includes(route))) ? (
+              ["manage", "records", "adopt", "virtual", "treatment"].includes(
+                route,
+              ))) ? (
             <div className="wrap block">Loading…</div>
           ) : (
             <Page route={route} id={id} />
@@ -1178,6 +1182,7 @@ export default function App() {
           </div>
           <div>
             <a href="#options">Ways to help</a>
+            <a href="#surgery">Surgery records</a>
             <a href="#supplies">Wishlist</a>
             <a href="#donate">Donate</a>
           </div>

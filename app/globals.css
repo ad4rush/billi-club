@@ -2035,3 +2035,38 @@ footer a.igProfile:not(.logo) {
     animation: none;
   }
 }
+
+/* Surgery records */
+.ledger .intro {margin:16px 0 28px;max-width:56ch;font-size:1.16rem}
+.ledgerStats,.futureFund {background:var(--cream);border-radius:24px;padding:clamp(18px,4vw,34px)}
+.ledgerStats {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:10px}
+.ledgerStats strong {display:block;font:700 clamp(1.45rem,4vw,2.25rem)/1.35 Book,serif;color:var(--red)}
+.billRow {display:flex;align-items:flex-start;gap:24px;padding:32px 0;border-bottom:1px solid var(--line)}
+.patient {width:104px;height:104px;object-fit:cover;border-radius:24px;display:grid;place-items:center;background:var(--cream);color:var(--red);flex:none}
+.billBody {flex:1;min-width:0;overflow-wrap:anywhere}
+.billTop,.billActions,.billActions a,.paidBill,.openBill {display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.billTop {justify-content:space-between;align-items:flex-start}
+.billRow time {font-size:.94rem;color:#555f53}
+.billRow h3 {margin:5px 0;font-size:clamp(1.3rem,4vw,1.65rem)}
+.billActions {margin-top:14px;gap:20px}
+.billRow .checkout {margin-top:20px;max-width:445px}
+.paidBill,.openBill {font-weight:700;font-size:.9rem;padding:7px 13px;border-radius:25px}
+.paidBill {color:#294832;background:#e3ecdf}
+.openBill {background:var(--gold)}
+.futureFund {margin-top:38px}
+.futureFund p,.ledger.manage h1,.manage h1+.btn {margin:14px 0 20px}
+.manage .check {display:flex;gap:9px;align-items:center}
+.manage input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--red)}
+.ledger input {width:100%;min-width:0}
+.ledger form>div {min-width:0}
+.ledger .check,.ledger input[type=file]{margin:10px 0}
+@media(max-width:620px){
+ .billRow {gap:14px;position:relative}
+ .billRow div.patient{display:none}
+ .billRow img.patient{width:66px;height:76px;border-radius:16px;position:absolute;right:0;top:30px}
+ .billRow>a+.billBody .billTop{padding-right:74px}
+ .billBody>p {margin-top:10px}
+ .billActions{gap:16px}
+ .ledgerStats {gap:8px;padding:17px 12px;font-size:.88rem}
+ .ledgerStats strong{font-size:clamp(1.15rem,5.5vw,1.5rem)}
+}

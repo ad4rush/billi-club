@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { Cat } from "./content";
-async function compress(photo: File, preview = false) {
+export async function compress(photo: File, preview = false) {
   const img = await createImageBitmap(photo);
   const canvas = document.createElement("canvas");
   const ratio = Math.min(
@@ -69,6 +69,7 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
         "profile",
         JSON.stringify({
           ...Object.fromEntries(form),
+          whatsappOnly: form.has("whatsappOnly"),
           post: String(form.get("post") || "")
             .trim()
             .split(/[?#]/)[0],
@@ -96,6 +97,9 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
   return (
     <div className="wrap narrow block">
       <h1>Manage cats</h1>
+      <a href="#records" className="btn orange small">
+        Manage surgery records
+      </a>
       <p>
         Choose a profile to edit or add a new cat. Only publish contact details
         you have permission to share. Use neighbourhood coordinates, never a
@@ -252,6 +256,16 @@ export function Editor({ profiles }: { profiles: Cat[] }) {
               />
             </label>
           ))}
+          <label>
+            <span>
+              <input
+                type="checkbox"
+                name="whatsappOnly"
+                defaultChecked={c?.whatsappOnly}
+              />{" "}
+              WhatsApp only for the primary contact
+            </span>
+          </label>
           <label>
             About this cat or treatment
             <textarea name="bio" maxLength={2000} defaultValue={c?.bio} />
