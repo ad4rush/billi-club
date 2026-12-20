@@ -3,6 +3,15 @@ import { useEffect, useRef, useState } from "react";
 import { EyeOff, PawPrint, Plus, Star } from "lucide-react";
 import { areas, coordsFor } from "./areas";
 import { type Case, type Cat, type Section, thumbnail } from "./content";
+import {
+  caseIntro,
+  caseNote,
+  caseStory,
+  catContacts,
+  catIntro,
+  catStory,
+  shivam,
+} from "./words";
 
 async function compress(photo: Blob, size: number, quality: number) {
   const img = await createImageBitmap(photo);
@@ -172,6 +181,57 @@ function Text({
     </label>
   );
 }
+/** Text the site writes from the other boxes, unless the admin writes their own. */
+function Written({
+  name,
+  label,
+  value,
+  auto,
+  maxLength,
+}: {
+  name: string;
+  label: string;
+  value?: string;
+  auto: string;
+  maxLength: number;
+}) {
+  const [own, write] = useState(value || null);
+  const start = useRef("");
+  return (
+    <div className="wide written">
+      <div className="between">
+        <b id={name + "Label"}>{label}</b>
+        <button
+          type="button"
+          className="under"
+          onClick={() => {
+            start.current = auto;
+            write(own === null ? auto : null);
+          }}
+        >
+          {own === null ? "Write my own" : "Use automatic text"}
+        </button>
+      </div>
+      {own === null ? (
+        <div className="autoText" aria-live="polite">
+          {auto.split("\n\n").map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+          <small>Written from the boxes. It changes when they do.</small>
+        </div>
+      ) : (
+        <textarea
+          // Unchanged automatic text isn’t saved, so it keeps following the boxes.
+          name={own === start.current ? undefined : name}
+          aria-labelledby={name + "Label"}
+          maxLength={maxLength}
+          value={own}
+          onChange={(e) => write(e.target.value)}
+        />
+      )}
+    </div>
+  );
+}
 function Pick({
   name,
   label,
@@ -286,7 +346,71 @@ function Save({ busy, error }: { busy: boolean; error: string }) {
     </div>
   );
 }
+function Remove({ url, name, back }: { url: string; name: string; back: string }) {
+  const [step, go] = useState<"idle" | "ask" | "busy">("idle");
+  const [error, say] = useState("");
+  async function remove() {
+    go("busy");
+    say("");
+    const res = await fetch(url, { method: "DELETE" }).catch(() => null);
+    if (res?.ok || res?.status === 404) {
+      location.hash = back;
+      return location.reload();
+    }
+    say(
+      res?.status === 403
+        ? "Your sign-in has expired. Sign in again, then delete."
+        : "Couldn’t delete. Check your connection, then try again.",
+    );
+    go("ask");
+  }
+  return (
+    <div className="remove">
+      {step === "idle" ? (
+        <button type="button" className="under" onClick={() => go("ask")}>
+          Delete listing
+        </button>
+      ) : (
+        <>
+          <p>
+            <b>Delete {name}?</b> This removes the listing and its uploaded
+            photos. It can’t be undone. To bring it back later, hide it instead.
+          </p>
+          <div className="actions">
+            <button
+              type="button"
+              className="btn dark small"
+              disabled={step === "busy"}
+              onClick={remove}
+            >
+              {step === "busy" ? "Deleting…" : "Yes, delete"}
+            </button>
+            <button type="button" className="under" onClick={() => go("idle")}>
+              Keep it
+            </button>
+          </div>
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
+function readCat(form: FormData) {
+  const pair = form.has("bondedPair");
+  return {
+    ...(Object.fromEntries(form) as unknown as Cat),
+    virtual: form.has("virtual"),
+    bondedPair: pair,
+    kittenCount: pair ? undefined : Number(form.get("kittenCount")) || undefined,
+    whatsappOnly: form.has("whatsappOnly"),
+    post: String(form.get("post") || "")
+      .trim()
+      .split(/[?#]/)[0],
+  };
+}
 function CatForm({ cat: c }: { cat?: Cat }) {
+  const [draft, preview] = useState<Cat>(c ?? ({ name: "" } as Cat));
+  const contact = catContacts(draft);
   const pics = usePictures((c?.images || []).map((url) => ({ url })));
   const { busy, error, say, save } = useSave();
   const [status, change] = useState<string>(c?.status || "adopt");
@@ -294,31 +418,21 @@ function CatForm({ cat: c }: { cat?: Cat }) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     if (pics.pictures.length > 20) return say("Choose up to 20 photos.");
-    const pair = form.has("bondedPair");
     save(
       "/api/cats",
       async () => ({
         id: c?.id ?? "",
         photos: await store(pics.pictures),
-        profile: {
-          ...Object.fromEntries(form),
-          virtual: form.has("virtual"),
-          bondedPair: pair,
-          kittenCount: pair
-            ? undefined
-            : Number(form.get("kittenCount")) || undefined,
-          whatsappOnly: form.has("whatsappOnly"),
-          post: String(form.get("post") || "")
-            .trim()
-            .split(/[?#]/)[0],
-        },
+        profile: readCat(form),
       }),
       status === "adopted" ? "happy" : status === "hidden" ? "manage" : status,
     );
   }
-  const phone = c ? c.contact : "+91 84482 81925";
   return (
-    <form onSubmit={submit}>
+    <form
+      onSubmit={submit}
+      onChange={(e) => preview(readCat(new FormData(e.currentTarget)))}
+    >
       <fieldset>
         <legend>Where it shows</legend>
         <label>
@@ -359,18 +473,18 @@ function CatForm({ cat: c }: { cat?: Cat }) {
           Bonded pair, adopt together
         </Tick>
         <Text
-          long
-          name="bio"
-          label="Short introduction"
-          maxLength={2000}
-          value={c?.bio}
+          name="nature"
+          label="Nature"
+          value={c?.nature}
+          maxLength={300}
+          placeholder="Friendly, playful and calm"
         />
         <Text
-          long
-          name="story"
-          label="Rescue story"
-          maxLength={5000}
-          value={c?.story}
+          name="reason"
+          label="Reason for adoption"
+          value={c?.reason}
+          maxLength={300}
+          placeholder="Rescued, looking for a home"
         />
       </fieldset>
       <fieldset>
@@ -385,9 +499,15 @@ function CatForm({ cat: c }: { cat?: Cat }) {
         <Text
           name="contactName"
           label="Contact name"
-          value={c ? c.contactName : "Shivam"}
+          value={c?.contactName}
         />
-        <Text name="contact" label="Public phone" type="tel" value={phone} />
+        <Text
+          name="contact"
+          label="Public phone"
+          type="tel"
+          value={c?.contact}
+          placeholder={shivam.phone}
+        />
         <Text name="secondName" label="Second contact" value={c?.secondName} />
         <Text
           name="secondPhone"
@@ -404,6 +524,34 @@ function CatForm({ cat: c }: { cat?: Cat }) {
         <Tick name="whatsappOnly" on={c?.whatsappOnly}>
           First number is WhatsApp only
         </Tick>
+        <div className="wide autoText" aria-live="polite">
+          <p>{contact.note}</p>
+          {contact.lines.map((l) => (
+            <p key={l.phone}>
+              <b>{[l.name, l.phone].filter(Boolean).join(" · ")}</b>
+            </p>
+          ))}
+          <small>
+            Visitors see this. Leave the phone blank to use Shivam’s number.
+          </small>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>What the page says</legend>
+        <Written
+          name="bio"
+          label="Introduction"
+          value={c?.bio}
+          auto={catIntro(draft)}
+          maxLength={2000}
+        />
+        <Written
+          name="story"
+          label="Story"
+          value={c?.story}
+          auto={catStory(draft)}
+          maxLength={5000}
+        />
       </fieldset>
       <fieldset hidden={status !== "adopted"}>
         <legend>Happy tails</legend>
@@ -433,6 +581,9 @@ function CatForm({ cat: c }: { cat?: Cat }) {
   );
 }
 function CaseForm({ item: c, section }: { item?: Case; section: Section }) {
+  const [draft, preview] = useState<Case>(
+    c ?? ({ name: "", animal: "cat", section, total: 0, covered: 0 } as Case),
+  );
   const surgery = section === "surgery";
   const pics = usePictures(
     (c?.images || []).map((url) => ({
@@ -489,7 +640,18 @@ function CaseForm({ item: c, section }: { item?: Case; section: Section }) {
   }
   const manual = c ? c.covered - c.online : undefined;
   return (
-    <form onSubmit={submit}>
+    <form
+      onSubmit={submit}
+      onChange={(e) => {
+        const form = new FormData(e.currentTarget);
+        preview({
+          ...(Object.fromEntries(form) as unknown as Case),
+          section,
+          total: Number(form.get("total")) || 0,
+          covered: (Number(form.get("covered")) || 0) + (c?.online ?? 0),
+        });
+      }}
+    >
       <Photos {...pics} blur />
       <fieldset>
         <legend>About the animal</legend>
@@ -507,14 +669,6 @@ function CaseForm({ item: c, section }: { item?: Case; section: Section }) {
         <Text name="sex" label="Sex" value={c?.sex} />
         <Text name="age" label="Age" value={c?.age} />
         <Area name="area" label="Area found" value={c?.area} />
-        <Text
-          long
-          name="bio"
-          label="Short introduction"
-          maxLength={2000}
-          value={c?.bio}
-        />
-        <Text long name="story" label="Story" maxLength={5000} value={c?.story} />
       </fieldset>
       <fieldset>
         <legend>{surgery ? "Surgery" : "Treatment"}</legend>
@@ -582,6 +736,31 @@ function CaseForm({ item: c, section }: { item?: Case; section: Section }) {
           The bill only ever appears as a link. Cover bank details, phone
           numbers and signatures before you upload it.
         </p>
+      </fieldset>
+      <fieldset>
+        <legend>What the page says</legend>
+        <Written
+          name="bio"
+          label="Introduction"
+          value={c?.bio}
+          auto={caseIntro(draft)}
+          maxLength={2000}
+        />
+        <Written
+          name="story"
+          label="Story"
+          value={c?.story}
+          auto={caseStory(draft)}
+          maxLength={5000}
+        />
+        <div className="wide autoText">
+          <p>{caseNote(draft)}</p>
+          <p>
+            <b>
+              {shivam.name} · {shivam.phone}
+            </b>
+          </p>
+        </div>
       </fieldset>
       <fieldset>
         <legend>Where it shows</legend>
@@ -691,7 +870,8 @@ export function Manage({
             {id ? "Edit " + (tiles.find((t) => t.id === id)?.name ?? "") : "New listing"}
           </h2>
           <p>
-            Nothing is compulsory. Empty boxes are left off the page. Only share
+            Nothing is compulsory. Fill in what you have and the page text is
+            written for you. Only share
             contact details you have permission to publish, and never a home
             address.
           </p>
@@ -701,6 +881,16 @@ export function Manage({
             <CaseForm
               section={current}
               item={mine.find((c) => c.id === id)}
+            />
+          )}
+          {id && (
+            <Remove
+              url={
+                (current === "adopt" ? "/api/cats?id=" : "/api/cases?id=") +
+                encodeURIComponent(id)
+              }
+              name={tiles.find((t) => t.id === id)?.name ?? "this listing"}
+              back={"manage/" + current}
             />
           )}
         </div>

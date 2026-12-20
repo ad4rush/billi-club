@@ -2313,3 +2313,43 @@ div.openImage.noPhoto {
     bottom: 6px;
   }
 }
+.autoText {
+  background: var(--cream);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.autoText p + p {
+  margin-top: 10px;
+}
+.autoText small {
+  display: block;
+  margin-top: 10px;
+}
+.written .between {
+  margin-bottom: 8px;
+}
+.contactNote {
+  margin-top: 20px;
+}
+.openImage.noPhoto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--red);
+  cursor: default;
+}
+.openImage.noPhoto svg {
+  position: static;
+  color: inherit;
+  filter: none;
+}
+.remove {
+  border-top: 1px solid var(--line);
+  margin-top: 32px;
+  padding-top: 20px;
+}
+.remove .actions {
+  margin-top: 14px;
+}

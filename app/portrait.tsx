@@ -13,6 +13,7 @@ import {
   PawPrint,
 } from "lucide-react";
 import { Cat, form, thumbnail } from "./content";
+import { catContacts, catIntro, catStory } from "./words";
 
 /** The one profile layout behind adoption, treatment and surgery pages. */
 export function ProfileView({
@@ -114,7 +115,8 @@ export function ProfileView({
           <div className={"stage " + id} {...swipe}>
             {!images.length ? (
               <div className="openImage noPhoto">
-                <PawPrint size={72} aria-label="No photo yet" />
+                <PawPrint size={64} aria-hidden />
+                <p>No photo yet</p>
               </div>
             ) : covered(images[current]) ? (
               <button
@@ -254,10 +256,10 @@ export function ProfileView({
   );
 }
 
-export function Story({ name, text }: { name: string; text: string }) {
+export function Story({ title, text }: { title: string; text: string }) {
   return (
     <article>
-      <h2>{name}’s story</h2>
+      <h2>{title}</h2>
       {text
         .split(/\n+/)
         .filter(Boolean)
@@ -287,6 +289,7 @@ export function Portrait({
       ? "the kittens"
       : cat.name;
   const ig = cat.instagram?.replace(/^@/, "");
+  const contact = catContacts(cat);
   return (
     <ProfileView
       id={cat.id}
@@ -313,7 +316,7 @@ export function Portrait({
           <em>
             {cat.bondedPair && cat.name === "Ginger kittens"
               ? "the ginger kittens"
-              : cat.kittenCount
+              : /\bkittens$/i.test(cat.name)
                 ? "the " + cat.name
                 : cat.name}
           </em>
@@ -330,7 +333,7 @@ export function Portrait({
       location={cat.location}
       intro={
         <>
-          {cat.bio && <p>{cat.bio}</p>}
+          <p>{cat.bio || catIntro(cat)}</p>
           {virtual && group ? (
             <p>
               <strong>₹3,000 for one month</strong> helps with food, litter and
@@ -402,7 +405,10 @@ export function Portrait({
             />
           </article>
         )}
-          {cat.story && <Story name={cat.name} text={cat.story} />}
+          <Story
+            title={cat.story ? cat.name + "’s story" : "About " + cat.name}
+            text={cat.story || catStory(cat)}
+          />
         </>
       }
       facts={{
@@ -416,40 +422,33 @@ export function Portrait({
       }}
       contacts={
         <>
-          {[
-            [cat.contactName ?? "Shivam", cat.contact],
-            [cat.secondName, cat.secondPhone],
-          ].map(
-            ([name, phone], i) =>
-              phone && (
-                <a
-                  key={i}
-                  className="contactLine"
-                  href={
-                    i === 0 && cat.whatsappOnly
-                      ? "https://wa.me/" +
-                        phone.replace(/\D/g, "") +
-                        "?text=" +
-                        encodeURIComponent(
-                          "Hi, I’d like to ask about adopting " +
-                            cat.name +
-                            ".",
-                        )
-                      : "tel:" + phone.replace(/[^+0-9]/g, "")
-                  }
-                >
-                  {i === 0 && cat.whatsappOnly ? (
-                    <>
-                      <MessageCircle size={17} /> WhatsApp only ·{" "}
-                    </>
-                  ) : (
-                    <Phone size={17} />
-                  )}
-                  {name && name + " · "}
-                  {phone}
-                </a>
-              ),
-          )}
+          <p className="contactNote">{contact.note}</p>
+          {contact.lines.map(({ name, phone, whatsapp }) => (
+            <a
+              key={phone}
+              className="contactLine"
+              href={
+                whatsapp
+                  ? "https://wa.me/" +
+                    phone.replace(/\D/g, "") +
+                    "?text=" +
+                    encodeURIComponent(
+                      "Hi, I’d like to ask about adopting " + cat.name + ".",
+                    )
+                  : "tel:" + phone.replace(/[^+0-9]/g, "")
+              }
+            >
+              {whatsapp ? (
+                <>
+                  <MessageCircle size={17} /> WhatsApp only ·{" "}
+                </>
+              ) : (
+                <Phone size={17} />
+              )}
+              {name && name + " · "}
+              {phone}
+            </a>
+          ))}
           {ig && (
             <a
               className="contactLine"

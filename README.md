@@ -8,6 +8,10 @@ Open Admin sign in in the footer. Manage listings has three parts: Adoption, Tre
 
 All three sections use one card and one profile layout (`ProfileView` in app/portrait.tsx). Treatment and surgery pages add totals at the top, and adoption does not. Bills are never shown among the photos. They only appear as a View bill link. The first photo is the main photo. Photos marked Blur need a tap to view.
 
+Introductions, stories and contact messages are written from the boxes by app/words.ts whenever a page opens, unless the administrator writes their own. A listing without a phone number shows Shivam's, labelled as Shivam's number. Run `npm test` after changing the wording rules.
+
+Delete listing removes a listing and its uploads for good. Starting records leave a marker in the database so they don't come back.
+
 Virtual adoption is a separate choice on each cat. Adoptable cats don't get it automatically.
 
 Nearby search uses the neighbourhood named in the cat's area, matched against app/areas.ts. Add missing neighbourhoods there. Use area centres only, never a home address. Adopted profiles join Happy tails.

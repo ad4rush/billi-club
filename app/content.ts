@@ -71,6 +71,8 @@ export type Cat = {
   happyStory?: string;
   vaccinated: string;
   surgery: string;
+  nature?: string;
+  reason?: string;
   contact: string;
   kittenCount?: number;
   bondedPair?: boolean;

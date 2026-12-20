@@ -8,6 +8,7 @@ import {
 } from "./content";
 import { ProfileView, Story } from "./portrait";
 import { Funding, money } from "./support";
+import { caseIntro, caseNote, caseStory, dateOf, shivam } from "./words";
 
 const copy = {
   treatment: {
@@ -28,18 +29,6 @@ const copy = {
 const animals = { cat: "Cat", dog: "Dog", other: "" };
 const due = (c: Case) => c.total - c.covered;
 
-export function dateOf(value = "") {
-  if (!value) return "";
-  const full = value.length === 10;
-  return new Date(
-    (full ? value : value + "-01") + "T12:00:00Z",
-  ).toLocaleDateString("en-IN", {
-    day: full ? "numeric" : undefined,
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
 function Balance({ item }: { item: Case }) {
   if (!item.total) return null;
   return due(item) ? (
@@ -190,7 +179,7 @@ export function CaseProfile({ item }: { item: Case }) {
       location={item.area}
       intro={
         <>
-          {item.bio && <p>{item.bio}</p>}
+          <p>{item.bio || caseIntro(item)}</p>
           <Funding item={item} />
           <div className="actions">
             {left > 0 && (
@@ -204,7 +193,12 @@ export function CaseProfile({ item }: { item: Case }) {
           </div>
         </>
       }
-      stories={item.story && <Story name={item.name} text={item.story} />}
+      stories={
+        <Story
+          title={item.story ? item.name + "’s story" : "About " + item.name}
+          text={item.story || caseStory(item)}
+        />
+      }
       facts={{
         [item.section === "surgery" ? "Surgery" : "Condition"]: item.condition,
         Progress: item.progress,
@@ -218,9 +212,15 @@ export function CaseProfile({ item }: { item: Case }) {
         "Still needed": left ? money(left) : "",
       }}
       contacts={
-        <a className="contactLine" href="tel:+918448281925">
-          <Phone size={17} /> Shivam · +91 84482 81925
-        </a>
+        <>
+          <p className="contactNote">{caseNote(item)}</p>
+          <a
+            className="contactLine"
+            href={"tel:" + shivam.phone.replace(/ /g, "")}
+          >
+            <Phone size={17} /> {shivam.name} · {shivam.phone}
+          </a>
+        </>
       }
     />
   );

@@ -10,6 +10,8 @@ const json = (value: unknown, status = 200) =>
     headers: { "Cache-Control": "private, no-store" },
   });
 type Row = { id: string; profile: string; edited: number };
+// Starter profiles come from the code, so deleting one leaves this marker behind.
+const deleted = '{"status":"deleted","images":[]}';
 function profileFor(row: Row) {
   const p = JSON.parse(row.profile);
   const images: string[] = p.images ?? [
@@ -70,13 +72,14 @@ export async function GET(req: Request) {
       saved.virtual ??= "virtual" in cat && cat.virtual;
     }
   }
+  const listed = profiles.filter((p) => p.status !== "deleted");
   return json({
     editor,
     signedIn,
     cloudflare: !onSites(req),
     profiles: editor
-      ? profiles
-      : profiles
+      ? listed
+      : listed
           .filter((p) => p.status !== "hidden")
           .map((p) =>
             p.status === "adopted"
@@ -123,6 +126,8 @@ const schema = z.object({
   surgery: short,
   dewormed: short,
   litter: short,
+  nature: z.string().trim().max(300).default(""),
+  reason: z.string().trim().max(300).default(""),
   instagram: z
     .string()
     .trim()
@@ -153,7 +158,7 @@ export async function POST(req: Request) {
         .first<Row>()
     : null;
   const initial = initialCats.find((c) => c.id === id);
-  if (input && !row && !initial) return json({}, 404);
+  if (input && (row ? row.profile === deleted : !initial)) return json({}, 404);
   const before: string[] = row
     ? profileFor(row).images
     : (initial?.images ?? []);
@@ -187,4 +192,29 @@ export async function POST(req: Request) {
   await DB.batch([save, ...writes]);
   await deletePhotos(keys.filter(isUpload));
   return json({ id });
+}
+export async function DELETE(req: Request) {
+  if (!(await canWrite(req))) return json({}, 403);
+  const id = new URL(req.url).searchParams.get("id") || "";
+  const row = await DB.prepare("SELECT id,profile,edited FROM cats WHERE id=?")
+    .bind(id)
+    .first<Row>();
+  const first = initialCats.some((c) => c.id === id);
+  if (row ? row.profile === deleted : !first) return json({}, 404);
+  const images: string[] = row ? profileFor(row).images : [];
+  await DB.batch([
+    DB.prepare("DELETE FROM cat_photos WHERE cat_id=?").bind(id),
+    first
+      ? DB.prepare(
+          `INSERT INTO cats(id,profile,edited,photo) VALUES(?1,?2,?3,zeroblob(0))
+           ON CONFLICT(id) DO UPDATE SET profile=?2,edited=?3,photo=zeroblob(0)`,
+        ).bind(id, deleted, Date.now())
+      : DB.prepare("DELETE FROM cats WHERE id=?").bind(id),
+  ]);
+  await deletePhotos(
+    images
+      .map((i) => new URL(i, req.url).searchParams.get("asset") || "")
+      .filter(isUpload),
+  );
+  return json({});
 }

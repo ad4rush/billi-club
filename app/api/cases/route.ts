@@ -25,6 +25,8 @@ type Entry = {
   published: boolean;
   edited: number;
 };
+// Starter records come from the code, so deleting one leaves this marker behind.
+const deleted = '{"deleted":true}';
 const fromRow = (r: Row): Entry => ({
   ...r,
   record: JSON.parse(r.record),
@@ -40,6 +42,7 @@ export async function findCase(id: string): Promise<Entry | null> {
     .bind(id)
     .first<Row>();
   const first = initialCases.find((c) => c.id === id);
+  if (row?.record === deleted) return null;
   return row ? fromRow(row) : first ? starter(first) : null;
 }
 /** Confirmed Razorpay gifts, added to the amount the administrator entered. */
@@ -99,9 +102,9 @@ export async function GET(req: Request) {
     DB.prepare("SELECT * FROM cases").all<Row>(),
     pledged(),
   ]);
-  const entries = results.map(fromRow);
+  const entries = results.filter((r) => r.record !== deleted).map(fromRow);
   for (const c of initialCases)
-    if (!entries.some((e) => e.id === c.id)) entries.push(starter(c));
+    if (!results.some((r) => r.id === c.id)) entries.push(starter(c));
   return json(
     entries
       .filter((e) => e.published || editor)
@@ -142,6 +145,7 @@ const schema = z.object({
   bill: z.string().nullable().default(null),
   shareBill: z.boolean().default(false),
 });
+const removable = (k: string) => isUpload(k) || k.startsWith("surgeries/");
 export async function POST(req: Request) {
   if (!(await canWrite(req))) return json({}, 403);
   const parsed = schema.safeParse(await req.json().catch(() => null));
@@ -192,8 +196,26 @@ export async function POST(req: Request) {
   const kept = [...photos, bill];
   await deletePhotos(
     [...before, old?.record.bill ?? ""].filter(
-      (k) => !kept.includes(k) && (isUpload(k) || k.startsWith("surgeries/")),
+      (k) => !kept.includes(k) && removable(k),
     ),
   );
   return json({ id });
+}
+export async function DELETE(req: Request) {
+  if (!(await canWrite(req))) return json({}, 403);
+  const id = new URL(req.url).searchParams.get("id") || "";
+  const entry = await findCase(id);
+  if (!entry) return json({}, 404);
+  await (
+    initialCases.some((c) => c.id === id)
+      ? DB.prepare(
+          `INSERT INTO cases(id,section,record,published,edited) VALUES(?1,?2,?3,0,?4)
+           ON CONFLICT(id) DO UPDATE SET record=?3,published=0,edited=?4`,
+        ).bind(id, entry.section, deleted, Date.now())
+      : DB.prepare("DELETE FROM cases WHERE id=?").bind(id)
+  ).run();
+  await deletePhotos(
+    [...entry.record.photos, entry.record.bill ?? ""].filter(removable),
+  );
+  return json({});
 }
