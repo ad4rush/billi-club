@@ -1,4 +1,4 @@
-# Running Billi Club on your own Cloudflare account
+# Running Cat Adopt Delhi on your own Cloudflare account
 
 Live at https://catadoptdelhi.org since 20 December 2026, in the catadoptdelhi@gmail.com Cloudflare account. The older ChatGPT Sites copy is separate and does not share edits.
 

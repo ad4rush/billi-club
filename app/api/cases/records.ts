@@ -12,6 +12,7 @@ export const bills: Record<string, string> = {
   "black-dog": billDog,
 };
 export type Stored = {
+  slug?: string;
   name: string;
   animal: "cat" | "dog" | "other";
   sex?: string;

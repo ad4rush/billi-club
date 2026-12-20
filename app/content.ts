@@ -50,6 +50,7 @@ export const position = [
 ];
 export type Cat = {
   id: string;
+  slug?: string;
   name: string;
   image: number | string;
   bio: string;
@@ -86,6 +87,7 @@ export const sponsored = (c: Cat) =>
 export type Section = "treatment" | "surgery";
 export type Case = {
   id: string;
+  slug?: string;
   section: Section;
   name: string;
   animal: "cat" | "dog" | "other";

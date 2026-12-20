@@ -1,7 +1,7 @@
 import { identity } from "../api/auth";
 export async function GET(req: Request) {
   if (!(await identity(req)).editor)
-    return new Response("An authorised Billi Club account is required.", {
+    return new Response("An authorised Cat Adopt Delhi account is required.", {
       status: 403,
       headers: { "Cache-Control": "no-store" },
     });

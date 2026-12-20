@@ -36,7 +36,8 @@ import { Portrait } from "./portrait";
 import { CaseList, CaseProfile } from "./cases";
 import { Manage } from "./manage";
 import { Donate } from "./support";
-import { coordsFor } from "./areas";
+import { areaNames, areas, coordsFor, locationHelp } from "./areas";
+import { byLink, linkOf } from "./slug";
 type Listings = {
   profiles: Cat[];
   /** null when the records could not be loaded */
@@ -51,7 +52,7 @@ function Logo() {
   return (
     <a className="logo" href="#home">
       <img alt="" src="/favicon.svg" />
-      Billi Club
+      Cat Adopt Delhi
     </a>
   );
 }
@@ -459,6 +460,122 @@ function usePhotoLoop(count: number, all: boolean) {
   return { rail, active, paused, pause, jump };
 }
 
+function Arrows({ move }: { move: (d: number) => void }) {
+  return (
+    <div className="arrows">
+      {[-1, 1].map((d) => (
+        <button
+          key={d}
+          aria-label={d === 1 ? "Next photo" : "Previous photo"}
+          onClick={() => move(d)}
+        >
+          {d === 1 ? <ChevronRight /> : <ChevronLeft />}
+        </button>
+      ))}
+    </div>
+  );
+}
+function LoopControls({
+  name,
+  count,
+  active,
+  paused,
+  pause,
+  jump,
+}: { name: string; count: number } & Omit<
+  ReturnType<typeof usePhotoLoop>,
+  "rail"
+>) {
+  return (
+    <div className="tailDots" role="group" aria-label={name + " slideshow"}>
+      <button
+        aria-label={(paused ? "Play " : "Pause ") + name}
+        onClick={() => pause(!paused)}
+      >
+        {paused ? (
+          <Play size={14} fill="currentColor" />
+        ) : (
+          <Pause size={14} fill="currentColor" />
+        )}
+      </button>
+      {Array.from({ length: count }, (_, i) => (
+        <button
+          key={i}
+          className="tailDot"
+          aria-label={"Show cat " + (i + 1)}
+          aria-pressed={active % count === i}
+          onClick={() => jump.current(i)}
+        />
+      ))}
+    </div>
+  );
+}
+/** The one list behind both the Adopt & foster page and the home page strip. */
+const adoptable = (profiles: Cat[]) =>
+  profiles.filter((c) => c.status === "adopt");
+/** Adoptable cats on the home page, scrolling like Happy tails. */
+function AdoptStrip() {
+  const { profiles } = React.useContext(Catalog);
+  const cats = adoptable(profiles);
+  // A short list repeats so there is always enough to scroll.
+  const still = cats.length < 2;
+  const round = still
+    ? cats
+    : Array.from({ length: Math.ceil(6 / cats.length) }, () => cats).flat();
+  const { rail, active, paused, pause, jump } = usePhotoLoop(
+    round.length,
+    still,
+  );
+  if (!cats.length) return null;
+  return (
+    <section className="wrap gallery adoptStrip">
+      <div className="heading">
+        <div>
+          <h2>Looking for a home</h2>
+          <p>Pick a cat to see their photos and who to contact.</p>
+        </div>
+        {!still && <Arrows move={(d) => jump.current(active + d)} />}
+      </div>
+      <div ref={rail} className="rail" data-paused={paused}>
+        {(still ? round : [...round, ...round, ...round]).map((c, i) => {
+          const copy =
+            !still && (i < round.length || i >= round.length + cats.length);
+          return (
+            <a
+              key={i}
+              className="adoptCard"
+              href={"#cat/" + linkOf(c)}
+              tabIndex={copy ? -1 : undefined}
+              aria-hidden={copy || undefined}
+            >
+              <div className={"cardImage " + c.id}>
+                {c.image ? (
+                  <Photo id={c.image} preview alt={c.name} />
+                ) : (
+                  <div className="noPhoto">
+                    <PawPrint size={44} />
+                  </div>
+                )}
+              </div>
+              <h3>{c.name}</h3>
+              <p>{[c.age, c.location].filter(Boolean).join(" · ")}</p>
+            </a>
+          );
+        })}
+      </div>
+      {!still && (
+        <LoopControls
+          name="cats for adoption"
+          count={cats.length}
+          {...{ active, paused, pause, jump }}
+        />
+      )}
+      <a className="under timelineLink" href="#adopt">
+        See all cats for adoption
+      </a>
+    </section>
+  );
+}
 function Gallery({ all = false }: { all?: boolean }) {
   const { profiles } = React.useContext(Catalog);
   const collection = React.useMemo(() => memories(profiles), [profiles]);
@@ -476,19 +593,6 @@ function Gallery({ all = false }: { all?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [n, set] = useState(0);
   const [opened, open] = useState(false);
-  const arrows = (fn: (d: number) => void) => (
-    <div className="arrows">
-      {[-1, 1].map((d) => (
-        <button
-          key={d}
-          aria-label={d === 1 ? "Next photo" : "Previous photo"}
-          onClick={() => fn(d)}
-        >
-          {d === 1 ? <ChevronRight /> : <ChevronLeft />}
-        </button>
-      ))}
-    </div>
-  );
   const cycle = (d: number) => set((n + d + gallery.length) % gallery.length);
   return (
     <section className="wrap gallery">
@@ -504,7 +608,7 @@ function Gallery({ all = false }: { all?: boolean }) {
           </p>
           <Instagram />
         </div>
-        {!all && arrows((d) => jump.current(active + d))}
+        {!all && <Arrows move={(d) => jump.current(active + d)} />}
       </div>
       {all ? (
         <Timeline
@@ -530,31 +634,11 @@ function Gallery({ all = false }: { all?: boolean }) {
         </div>
       )}
       {!all && (
-        <div
-          className="tailDots"
-          role="group"
-          aria-label="Happy tails slideshow"
-        >
-          <button
-            aria-label={paused ? "Play Happy tails" : "Pause Happy tails"}
-            onClick={() => pause(!paused)}
-          >
-            {paused ? (
-              <Play size={14} fill="currentColor" />
-            ) : (
-              <Pause size={14} fill="currentColor" />
-            )}
-          </button>
-          {gallery.map((id, i) => (
-            <button
-              key={id}
-              className="tailDot"
-              aria-label={"Show adopted cat " + (i + 1)}
-              aria-pressed={active === i}
-              onClick={() => jump.current(i)}
-            />
-          ))}
-        </div>
+        <LoopControls
+          name="Happy tails"
+          count={gallery.length}
+          {...{ active, paused, pause, jump }}
+        />
       )}
       {!all && (
         <a className="under timelineLink" href="#happy">
@@ -598,7 +682,7 @@ function Gallery({ all = false }: { all?: boolean }) {
             <strong>
               Happily adopted · {n + 1} / {gallery.length}
             </strong>
-            {arrows(cycle)}
+            <Arrows move={cycle} />
           </div>
         </div>
       </dialog>
@@ -690,20 +774,27 @@ function Listing({ kind }: { kind: string }) {
   const [place, set] = useState(""),
     [coords, loc] = useState<number[]>(),
     [msg, tell] = useState("");
+  const attempt = useRef(0);
   const regular = kind === "adopt",
     virtual = kind === "virtual";
-  const group = React.useContext(Catalog).profiles.filter((c) =>
-    virtual ? sponsored(c) : c.status === "adopt",
-  );
+  const { profiles } = React.useContext(Catalog);
+  const group = virtual ? profiles.filter(sponsored) : adoptable(profiles);
   const away = (c: Cat) => {
     const centre = c.coords ?? coordsFor(c.location);
     return coords && centre ? distance(coords, centre) : Infinity;
   };
+  // Every cat stays on the page. Choosing a place only changes the order.
   const shown = coords
-    ? group
-        .filter((c) => away(c) <= 10)
-        .sort((a, b) => away(a) - away(b))
-    : group.filter((c) => !place || place === c.location);
+    ? [...group].sort((a, b) => {
+        const [x, y] = [away(a), away(b)];
+        return x === y ? 0 : x - y;
+      })
+    : group;
+  const distanceText = (c: Cat) => {
+    const km = away(c);
+    if (km === Infinity) return "";
+    return km < 2 ? "Nearby" : "About " + Math.round(km) + " km away";
+  };
   if (group.length === 1)
     return (
       <>
@@ -750,25 +841,32 @@ function Listing({ kind }: { kind: string }) {
       </div>
     );
   function near() {
-    if (coords) {
-      loc(undefined);
-      return;
-    }
-    if (!navigator.geolocation) {
-      tell("Select a neighbourhood instead. Location is unavailable.");
-      return;
-    }
+    const fail = (code: number) => tell(locationHelp(code, navigator.userAgent));
+    if (!navigator.geolocation) return fail(2);
+    set("");
     tell("Checking your location…");
-    navigator.geolocation.getCurrentPosition(
-      (p) => {
-        loc([p.coords.latitude, p.coords.longitude]);
-        set("");
-        tell("");
-      },
-      () =>
-        tell("We couldn’t get your location. Choose a neighbourhood instead."),
-      { timeout: 9000 },
-    );
+    const mine = ++attempt.current;
+    // Ignores a late answer once there is a result or an area has been chosen.
+    const finish = (then: () => void) => {
+      if (mine !== attempt.current) return;
+      attempt.current++;
+      clearTimeout(timer);
+      then();
+    };
+    // Some in-app browsers never answer, so don't wait for them forever.
+    const timer = setTimeout(() => finish(() => fail(3)), 30000);
+    const ask = (precise: boolean) =>
+      navigator.geolocation.getCurrentPosition(
+        (p) =>
+          finish(() => {
+            loc([p.coords.latitude, p.coords.longitude]);
+            tell("Nearest cats first. Distances are approximate.");
+          }),
+        (e) =>
+          e.code === 1 || precise ? finish(() => fail(e.code)) : ask(true),
+        { enableHighAccuracy: precise, timeout: 12000, maximumAge: 600000 },
+      );
+    ask(false);
   }
   return (
     <div className="wrap block">
@@ -781,32 +879,41 @@ function Listing({ kind }: { kind: string }) {
       {virtual && <Instagram />}
       {regular && (
         <div className="filters">
-          <select
-            aria-label="Neighbourhood"
-            value={place}
-            onChange={(e) => {
-              set(e.target.value);
-              loc(undefined);
-              tell("");
-            }}
-          >
-            <option value="">All locations</option>
-            {[...new Set(group.map((c) => c.location).filter(Boolean))].map(
-              (v) => (
-                <option key={v}>{v}</option>
-              ),
-            )}
-          </select>
           {group.some((c) => c.coords ?? coordsFor(c.location)) && (
-            <button
-              disabled={msg.startsWith("Checking")}
-              className={"btn small " + (coords ? "dark" : "outline")}
-              aria-pressed={!!coords}
-              onClick={near}
-            >
-              <LocateFixed size={18} />
-              Near me (10 km)
-            </button>
+            <>
+              <button
+                disabled={msg.startsWith("Checking")}
+                className={
+                  "btn small " + (coords && !place ? "dark" : "outline")
+                }
+                aria-pressed={!!coords && !place}
+                onClick={near}
+              >
+                <LocateFixed size={18} />
+                Near me
+              </button>
+              <select
+                aria-label="Your area"
+                value={place}
+                onChange={(e) => {
+                  const area = e.target.value;
+                  attempt.current++;
+                  set(area);
+                  loc(areas[area]);
+                  tell(
+                    area &&
+                      "Cats nearest to " +
+                        area +
+                        " first. Distances are approximate.",
+                  );
+                }}
+              >
+                <option value="">Or choose your area</option>
+                {areaNames.map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </>
           )}
           <a href="#process" className="under">
             How adoption works
@@ -821,7 +928,7 @@ function Listing({ kind }: { kind: string }) {
         }
       >
         {shown.map((c) => (
-          <a href={(virtual ? "#sponsor/" : "#cat/") + c.id} key={c.id}>
+          <a href={(virtual ? "#sponsor/" : "#cat/") + linkOf(c)} key={c.id}>
             <div className={"cardImage " + c.id}>
               <Photo id={c.image} preview />
               {c.images && c.images.length > 1 && (
@@ -845,7 +952,7 @@ function Listing({ kind }: { kind: string }) {
                 .filter(Boolean)
                 .join(" · ")}
               {c.location && <span className="cardLocation">{c.location}</span>}
-              {coords ? "About " + Math.round(away(c)) + " km away" : ""}
+              {coords && distanceText(c)}
             </p>
             <span className="meetLink">
               {c.bondedPair
@@ -858,24 +965,6 @@ function Listing({ kind }: { kind: string }) {
           </a>
         ))}
       </div>
-      {!shown.length && (
-        <p>
-          {coords
-            ? "No cats within 10 km of you right now."
-            : "No matches right now."}{" "}
-          {regular && (
-            <button
-              className="under"
-              onClick={() => {
-                set("");
-                loc(undefined);
-              }}
-            >
-              Show all cats
-            </button>
-          )}
-        </p>
-      )}
       {regular && <Steps />}
     </div>
   );
@@ -883,17 +972,17 @@ function Listing({ kind }: { kind: string }) {
 function Info({ route }: { route: string }) {
   const data: Record<string, [string, number, string, React.ReactNode]> = {
     about: [
-      "About Billi Club",
+      "About Cat Adopt Delhi",
       1,
       "I’m Shivam, an independent cat rescuer in Delhi. I’ve helped more than 500 cats through rescue, adoption and vaccination.",
       <>
         <p>
-          I started Billi Club to help rescued cats find safe homes. If you
+          I started Cat Adopt Delhi to help rescued cats find safe homes. If you
           can’t take a cat home, you can send food, sponsor a surgery or help
           with a vet bill.
         </p>
         <p>
-          Billi Club is an individual rescue initiative. We don’t issue tax
+          Cat Adopt Delhi is an individual rescue initiative. We don’t issue tax
           exemption certificates.
         </p>
         <a href="#happy" className="btn dark">
@@ -939,7 +1028,7 @@ function Info({ route }: { route: string }) {
         <img
           src="/shivam.jpg"
           className="cat founder"
-          alt="Shivam, who runs Billi Club"
+          alt="Shivam, who runs Cat Adopt Delhi"
         />
       ) : (
         <Photo id={id} />
@@ -982,9 +1071,10 @@ function Care() {
 function Page({ route, id }: { route: string; id: string }) {
   const { profiles, cases, editor, signedIn, cloudflare } =
     React.useContext(Catalog);
-  const item = cases?.find((c) => c.id === id);
-  const cat = profiles.find(
-    (c) => c.id === id && c.status !== "adopted" && c.status !== "hidden",
+  const item = byLink(cases ?? [], id);
+  const cat = byLink(
+    profiles.filter((c) => c.status !== "adopted" && c.status !== "hidden"),
+    id,
   );
   switch (route) {
     case "contact":
@@ -1113,6 +1203,7 @@ function Page({ route, id }: { route: string; id: string }) {
         <>
           <Hero />
           <HomeStory />
+          <AdoptStrip />
           <Gallery />
         </>
       );
@@ -1191,6 +1282,13 @@ export default function App() {
             <a href="#care">Cat care</a>
             <a href="#contact">Contact us</a>
           </div>
+          <p className="credit">
+            Made with{" "}
+            <span role="img" aria-label="love">
+              ❤️
+            </span>{" "}
+            by Adarsh
+          </p>
         </div>
       </footer>
     </>

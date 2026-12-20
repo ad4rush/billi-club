@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { canWrite, identity } from "../auth";
+import { nameLink } from "../links";
 import { deletePhotos, hasPhoto, isUpload, servePhoto } from "../photos";
 import { bills, initialCases, type Stored } from "./records";
 import type { Case, Section } from "../../content";
@@ -177,6 +178,12 @@ export async function POST(req: Request) {
     photos,
     sensitive: data.sensitive.map(stored).filter((k) => photos.includes(k)),
     bill,
+    // The link follows the name until the listing is public. After that it stays put.
+    slug: initialCases.some((c) => c.id === id)
+      ? undefined
+      : old?.record.slug && old.published
+        ? old.record.slug
+        : await nameLink(DB, id, data.name, animal),
   };
   const result = await DB.prepare(
     `INSERT INTO cases(id,section,record,published,edited) VALUES(?1,?2,?3,?4,?5)

@@ -177,7 +177,7 @@ export function catStory(c: Cat) {
 
 export type ContactLine = { name: string; phone: string; whatsapp?: boolean };
 const helper = (about: string) =>
-  "This is Shivam’s contact number. Shivam runs Billi Club and can answer questions about " +
+  "This is Shivam’s contact number. Shivam runs Cat Adopt Delhi and can answer questions about " +
   about +
   ".";
 /** Who visitors should contact. Without a number, that is always Shivam. */

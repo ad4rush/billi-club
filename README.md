@@ -1,4 +1,4 @@
-# Billi Club
+# Cat Adopt Delhi
 
 Run `npm ci` and `npm run dev` for local development. The Sites build helper packages the Vinext Worker and D1 migrations from `drizzle`. Apply these in order to a new local DB after the first build with `node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_payments.sql`, then repeat with the remaining files in number order.
 
@@ -10,11 +10,13 @@ All three sections use one card and one profile layout (`ProfileView` in app/por
 
 Introductions, stories and contact messages are written from the boxes by app/words.ts whenever a page opens, unless the administrator writes their own. A listing without a phone number shows Shivam's, labelled as Shivam's number. Run `npm test` after changing the wording rules.
 
+Each listing's link comes from its name, such as `#cat/fanta-rumi`, with `-2` added when another listing has the name. It stays the same after the listing is public. Older links that use an id still open. The rules are in app/slug.ts.
+
 Delete listing removes a listing and its uploads for good. Starting records leave a marker in the database so they don't come back.
 
 Virtual adoption is a separate choice on each cat. Adoptable cats don't get it automatically.
 
-Nearby search uses the neighbourhood named in the cat's area, matched against app/areas.ts. Add missing neighbourhoods there. Use area centres only, never a home address. Adopted profiles join Happy tails.
+The Adopt page can list the nearest cats first, from the visitor's location or a chosen area. It uses the neighbourhood named in the cat's area, matched against app/areas.ts. Add missing neighbourhoods there. Use area centres only, never a home address. Adopted profiles join Happy tails.
 
 Photos are shrunk in the browser, get a small preview and are stored in R2. Older cat photos stay in D1 and still work. Treatment and surgery records live in the `cases` table. The starting records are in app/api/cases/records.ts until an administrator edits them.
 

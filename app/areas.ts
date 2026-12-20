@@ -50,6 +50,17 @@ export const areas: Record<string, [number, number]> = {
   "Vasant Kunj": [28.529, 77.154],
 };
 const names = Object.keys(areas).sort((a, b) => b.length - a.length);
+export const areaNames = Object.keys(areas).sort();
+/** Why the phone didn't share a location, and what to do about it. */
+export function locationHelp(code: number, agent: string) {
+  if (/Instagram|FBAN|FBAV|FB_IAB/.test(agent))
+    return "The browser inside Instagram or Facebook often blocks location. Choose your area instead, or open catadoptdelhi.org in Safari or Chrome.";
+  if (code !== 1)
+    return "We couldn’t find your location. Choose your area instead, or try again.";
+  return /iPhone|iPad/.test(agent)
+    ? "Location is blocked. Choose your area instead. To allow it, open Settings → Privacy & Security → Location Services, turn it on for your browser (Safari Websites for Safari), then try again."
+    : "Location is blocked. Choose your area instead. To allow it, turn on your phone’s location, tap the icon beside the web address, allow location under Permissions, then try again.";
+}
 /** Finds the area named in a location such as “Tikona Park, Malviya Nagar”. */
 export function coordsFor(location = ""): [number, number] | undefined {
   const text = location.toLowerCase();

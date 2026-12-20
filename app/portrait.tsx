@@ -1,4 +1,5 @@
 "use client";
+import { linkOf } from "./slug";
 import { useRef, useState, useEffect } from "react";
 import {
   ChevronLeft,
@@ -351,7 +352,7 @@ export function Portrait({
           )}
           <div className="actions">
             {virtual ? (
-              <a className="btn orange" href={"#donate/" + cat.id}>
+              <a className="btn orange" href={"#donate/" + linkOf(cat)}>
                 <Heart />
                 Give ₹3,000 for one month
               </a>
@@ -382,7 +383,7 @@ export function Portrait({
             )}
           </div>
           {virtual && cat.status === "adopt" ? (
-            <a href={"#cat/" + cat.id} className="other">
+            <a href={"#cat/" + linkOf(cat)} className="other">
               Interested in bringing {subject} home?
             </a>
           ) : null}

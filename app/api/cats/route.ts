@@ -1,6 +1,7 @@
 import { canWrite, identity, onSites } from "../auth";
 import { initialCats } from "./profiles";
 import { deletePhotos, hasPhoto, isUpload, servePhoto } from "../photos";
+import { nameLink } from "../links";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 const { DB } = env as unknown as { DB: D1Database };
@@ -184,7 +185,19 @@ export async function POST(req: Request) {
   const name =
     result.name ||
     (result.bondedPair || result.kittenCount ? "Kittens" : "Unnamed cat");
-  const profile = JSON.stringify({ ...result, name, images });
+  const old = row && JSON.parse(row.profile);
+  // The link follows the name until the listing is public. After that it stays put.
+  const slug = initial
+    ? undefined
+    : old?.slug && old.status !== "hidden"
+      ? old.slug
+      : await nameLink(
+          DB,
+          id,
+          result.name,
+          result.bondedPair || result.kittenCount ? "kittens" : "cat",
+        );
+  const profile = JSON.stringify({ ...result, name, images, slug });
   const save = DB.prepare(
     `INSERT INTO cats(id,profile,edited,photo) VALUES(?1,?2,?3,zeroblob(0))
      ON CONFLICT(id) DO UPDATE SET profile=?2,edited=?3`,

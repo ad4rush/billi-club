@@ -1,4 +1,5 @@
 "use client";
+import { linkOf } from "./slug";
 import { Camera, Check, Heart, PawPrint, Phone, ReceiptText } from "lucide-react";
 import {
   type Case,
@@ -90,7 +91,7 @@ export function CaseList({
           <div className="grid routes roster">
             {rows.map((c) => (
               <article key={c.id}>
-                <a href={"#case/" + c.id}>
+                <a href={"#case/" + linkOf(c)}>
                   <div className="cardImage">
                     {c.images[0] ? (
                       <img
@@ -183,7 +184,7 @@ export function CaseProfile({ item }: { item: Case }) {
           <Funding item={item} />
           <div className="actions">
             {left > 0 && (
-              <a className="btn orange" href={"#donate/" + item.id}>
+              <a className="btn orange" href={"#donate/" + linkOf(item)}>
                 <Heart />
                 Help with {money(left)}
               </a>

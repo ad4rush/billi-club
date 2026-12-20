@@ -146,7 +146,7 @@ export async function POST(request: Request) {
       const plan = await razorpay("plans", {
         period: "monthly",
         interval: 1,
-        item: { name: "Billi Club " + id, amount, currency },
+        item: { name: "Cat Adopt Delhi " + id, amount, currency },
       });
       const sub = await razorpay("subscriptions", {
         plan_id: plan.id,

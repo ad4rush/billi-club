@@ -48,7 +48,7 @@ export function UPI({ total, purpose }: { total: number; purpose: string }) {
     "&pn=Cat%20Adopt%20Delhi&am=" +
     total.toFixed(2) +
     "&cu=INR&tn=" +
-    encodeURIComponent("Billi Club " + purpose);
+    encodeURIComponent("Cat Adopt Delhi " + purpose);
   const [code, render] = useState(""),
     [copied, copy] = useState("");
   useEffect(() => {
@@ -154,7 +154,7 @@ export function Donate({
       const options = (await r.json()) as Record<string, string>;
       new w.Razorpay({
         ...options,
-        name: "Billi Club",
+        name: "Cat Adopt Delhi",
         description: purpose,
         theme: { color: "#e94e24" },
         handler: () => {

@@ -2353,3 +2353,80 @@ div.openImage.noPhoto {
 .remove .actions {
   margin-top: 14px;
 }
+footer .credit {
+  grid-column: 1 / -1;
+  max-width: none;
+  text-align: center;
+  font-size: 0.92rem;
+}
+.adoptStrip {
+  padding-bottom: 0;
+}
+.adoptCard {
+  flex: 0 0 calc((100% - 60px) / 4);
+  min-width: 0;
+}
+.adoptCard .cardImage img,
+.adoptCard .noPhoto {
+  width: 100%;
+  aspect-ratio: 0.91;
+  object-fit: cover;
+  transition: transform 0.3s;
+}
+.adoptCard:hover .cardImage img {
+  transform: scale(1.025);
+}
+.adoptCard h3 {
+  font-size: 1.6rem;
+  margin-top: 14px;
+}
+.adoptCard p {
+  font-size: 0.98rem;
+  margin-top: 4px;
+}
+.adoptCard:focus-visible {
+  outline-offset: -4px;
+}
+@media (max-width: 1050px) {
+  .adoptCard {
+    flex-basis: calc((100% - 40px) / 3);
+  }
+}
+@media (max-width: 740px) {
+  .adoptStrip {
+    padding-bottom: 0;
+  }
+  .adoptCard {
+    flex-basis: 58%;
+  }
+  .adoptCard h3 {
+    font-size: 1.4rem;
+  }
+}
+/* Room for the full site name beside Donate and the menu. */
+@media (max-width: 430px) {
+  header .logo {
+    font-size: clamp(1.02rem, 5.3vw, 1.42rem);
+  }
+  header .logo img {
+    width: clamp(28px, 8.4vw, 36px);
+  }
+}
+@media (max-width: 345px) {
+  .bar .btn svg {
+    display: none;
+  }
+}
+@media (min-width: 1121px) and (max-width: 1320px) {
+  header .logo {
+    font-size: 1.72rem;
+  }
+  header .logo img {
+    width: 45px;
+  }
+}
+@media (min-width: 1121px) and (max-width: 1180px) {
+  .bar nav {
+    gap: 11px;
+  }
+}
