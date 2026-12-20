@@ -284,11 +284,16 @@ export function caseIntro(c: Case) {
 export function caseStory(c: Case) {
   const left = c.total - c.covered,
     clinic = clean(c.clinic),
-    date = dateOf(c.date);
+    date = dateOf(c.date),
+    several = (c.bills?.length ?? 0) > 1 && c.bills.length;
   const place = [
     clinic && "The clinic is " + clinic + ".",
     date &&
-      (c.section === "surgery" ? "The surgery or bill date is " : "The bill is dated ") +
+      (c.section === "surgery"
+        ? "The surgery or bill date is "
+        : several
+          ? "The bill date is "
+          : "The bill is dated ") +
         date +
         ".",
   ]
@@ -297,8 +302,14 @@ export function caseStory(c: Case) {
   const bill = !c.total
     ? "No bill amount has been added yet."
     : left <= 0
-      ? "The " + rupees(c.total) + " bill is fully covered. Thank you."
-      : "The bill is " +
+      ? several
+        ? "All " +
+          several +
+          " bills are fully covered, " +
+          rupees(c.total) +
+          " in total. Thank you."
+        : "The " + rupees(c.total) + " bill is fully covered. Thank you."
+      : (several ? "The " + several + " bills come to " : "The bill is ") +
         rupees(c.total) +
         ". " +
         (c.covered

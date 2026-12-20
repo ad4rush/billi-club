@@ -105,7 +105,7 @@ export type Case = {
   online: number;
   images: string[];
   sensitive: string[];
-  bill: string;
+  bills: string[];
   shareBill: boolean;
   published: boolean;
   edited: number;

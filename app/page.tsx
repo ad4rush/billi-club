@@ -38,6 +38,7 @@ import { Manage } from "./manage";
 import { Donate } from "./support";
 import { areaNames, areas, coordsFor, locationHelp } from "./areas";
 import { byLink, linkOf } from "./slug";
+import { WhatsApp } from "./whatsapp";
 type Listings = {
   profiles: Cat[];
   /** null when the records could not be loaded */
@@ -1091,6 +1092,7 @@ function Page({ route, id }: { route: string; id: string }) {
                 <Phone />
                 +91 84482 81925
               </a>
+              <WhatsApp />
               <Instagram />
               <a href="mailto:catadoptdelhi@gmail.com">
                 <Mail />
@@ -1261,6 +1263,7 @@ export default function App() {
             <Logo />
             <p>Independent cat rescue in Delhi</p>
             <Instagram />
+            <WhatsApp className="igProfile" />
             <a href="#manage">
               {catalog?.editor ? "Manage listings" : "Admin sign in"}
             </a>

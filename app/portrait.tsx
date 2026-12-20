@@ -14,7 +14,8 @@ import {
   PawPrint,
 } from "lucide-react";
 import { Cat, form, thumbnail } from "./content";
-import { catContacts, catIntro, catStory } from "./words";
+import { WhatsApp, chatLink } from "./whatsapp";
+import { catContacts, catIntro, catStory, shivam } from "./words";
 
 /** The one profile layout behind adoption, treatment and surgery pages. */
 export function ProfileView({
@@ -430,10 +431,8 @@ export function Portrait({
               className="contactLine"
               href={
                 whatsapp
-                  ? "https://wa.me/" +
-                    phone.replace(/\D/g, "") +
-                    "?text=" +
-                    encodeURIComponent(
+                  ? chatLink(
+                      phone,
                       "Hi, I’d like to ask about adopting " + cat.name + ".",
                     )
                   : "tel:" + phone.replace(/[^+0-9]/g, "")
@@ -450,6 +449,9 @@ export function Portrait({
               {phone}
             </a>
           ))}
+          {contact.lines.some((l) => l.phone === shivam.phone && !l.whatsapp) && (
+            <WhatsApp className="contactLine" about={cat.name} />
+          )}
           {ig && (
             <a
               className="contactLine"

@@ -1,12 +1,20 @@
 # Cat Adopt Delhi
 
+**Live site: [catadoptdelhi.org](https://catadoptdelhi.org)**
+
+A website for Shivam's independent cat rescue in Delhi. Visitors can meet cats looking for a home, find the nearest ones, follow treatment and surgery costs with the bills, and donate. An admin page manages every listing.
+
+Built with React, TypeScript and Vinext. It runs on Cloudflare Workers with a D1 database, R2 photo storage and Cloudflare Access for admin sign-in. Hosting and deploy steps are in [CLOUDFLARE.md](CLOUDFLARE.md).
+
+## Development
+
 Run `npm ci` and `npm run dev` for local development. The Sites build helper packages the Vinext Worker and D1 migrations from `drizzle`. Apply these in order to a new local DB after the first build with `node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_payments.sql`, then repeat with the remaining files in number order.
 
 ## Listings
 
 Open Admin sign in in the footer. Manage listings has three parts: Adoption, Treatment and Surgeries. Nothing on the forms is compulsory, and empty boxes stay off the public page. The server checks the platform identity against the admin list or original owner digest. No local identity is trusted. Only publish photos and contact details approved for sharing. Hidden listings and their photos are available only to administrators.
 
-All three sections use one card and one profile layout (`ProfileView` in app/portrait.tsx). Treatment and surgery pages add totals at the top, and adoption does not. Bills are never shown among the photos. They only appear as a View bill link. The first photo is the main photo. Photos marked Blur need a tap to view.
+All three sections use one card and one profile layout (`ProfileView` in app/portrait.tsx). Treatment and surgery pages add totals at the top, and adoption does not. Bills are never shown among the photos. They only appear as links. A listing can have up to 20 bills, and its total covers all of them. The first photo is the main photo. Photos marked Blur need a tap to view.
 
 Introductions, stories and contact messages are written from the boxes by app/words.ts whenever a page opens, unless the administrator writes their own. A listing without a phone number shows Shivam's, labelled as Shivam's number. Run `npm test` after changing the wording rules.
 

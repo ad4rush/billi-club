@@ -28,9 +28,12 @@ export type Stored = {
   covered: number;
   photos: string[];
   sensitive?: string[];
-  bill: string | null;
+  bills?: string[];
+  /** Records saved before a listing could have several bills. */
+  bill?: string | null;
   shareBill: boolean;
 };
+export const billsOf = (r: Stored) => r.bills ?? (r.bill ? [r.bill] : []);
 const surgery = (id: string, name: string, date: string, total: number) => ({
   id,
   section: "surgery" as Section,

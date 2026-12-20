@@ -60,11 +60,11 @@ function usePictures(initial: Pic[]) {
     ]);
   return { pictures, show, add };
 }
-async function store(pictures: Pic[]) {
+async function store(pictures: Pic[], bill = false) {
   const keys: string[] = [];
   for (const pic of pictures) {
     // Remember finished uploads so trying again doesn’t send them twice.
-    if (pic.file) pic.key ??= await upload(pic.file);
+    if (pic.file) pic.key ??= await upload(pic.file, bill);
     keys.push(pic.key ?? pic.url);
   }
   return keys;
@@ -147,10 +147,50 @@ function Photos({
       {blur && (
         <p>
           Tick Blur for wounds or anything upsetting. Visitors tap to see it.
-          Add the bill in its own box below, never here.
+          Add bills in their own box below, never here.
         </p>
       )}
     </fieldset>
+  );
+}
+function Bills({ pictures, show, add }: ReturnType<typeof usePictures>) {
+  return (
+    <>
+      <label className="wide">
+        Bill images (up to 20)
+        <input
+          type="file"
+          accept="image/*"
+          multiple
+          onChange={(e) => {
+            add(e.target.files);
+            e.target.value = "";
+          }}
+        />
+      </label>
+      {!!pictures.length && (
+        <div className="editPhotos">
+          {pictures.map((pic, i) => (
+            <figure key={pic.url}>
+              <a href={pic.url} target="_blank" rel="noreferrer">
+                <img alt={"Open bill " + (i + 1)} src={pic.url} />
+              </a>
+              <figcaption>
+                <b>Bill {i + 1}</b>
+                <button
+                  type="button"
+                  className="under"
+                  aria-label={"Remove bill " + (i + 1)}
+                  onClick={() => show(pictures.filter((p) => p !== pic))}
+                >
+                  Remove
+                </button>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 function Text({
@@ -582,7 +622,7 @@ function CatForm({ cat: c }: { cat?: Cat }) {
 }
 function CaseForm({ item: c, section }: { item?: Case; section: Section }) {
   const [draft, preview] = useState<Case>(
-    c ?? ({ name: "", animal: "cat", section, total: 0, covered: 0 } as Case),
+    c ?? ({ name: "", animal: "cat", section, total: 0, covered: 0, shareBill: true } as Case),
   );
   const surgery = section === "surgery";
   const pics = usePictures(
@@ -591,8 +631,11 @@ function CaseForm({ item: c, section }: { item?: Case; section: Section }) {
       blur: c!.sensitive.includes(url),
     })),
   );
-  const [keepBill, keep] = useState(!!c?.bill);
-  const bill = useRef<{ file: File; key: string }>(undefined);
+  const billPics = usePictures((c?.bills || []).map((url) => ({ url })));
+  const shown: Case = {
+    ...draft,
+    bills: draft.shareBill ? billPics.pictures.map((p) => p.url) : [],
+  };
   const { busy, error, say, save } = useSave();
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -601,26 +644,13 @@ function CaseForm({ item: c, section }: { item?: Case; section: Section }) {
     const covered = Number(form.get("covered")) || 0;
     if (pics.pictures.length > 20) return say("Choose up to 20 photos.");
     if (covered > total)
-      return say("The amount covered can’t be more than the bill.");
+      return say("The amount covered can’t be more than the total bill.");
+    if (billPics.pictures.length > 20) return say("Choose up to 20 bills.");
     const published = form.has("published");
-    const file = form.get("bill");
-    form.delete("bill");
     save(
       "/api/cases",
       async () => {
         const photos = await store(pics.pictures);
-        let link: string | null = keepBill && c ? c.bill : null;
-        if (file instanceof File && file.size) {
-          const last = bill.current;
-          // The input returns a new File each time, so compare its details.
-          if (
-            last?.file.name !== file.name ||
-            last.file.size !== file.size ||
-            last.file.lastModified !== file.lastModified
-          )
-            bill.current = { file, key: await upload(file, true) };
-          link = bill.current!.key;
-        }
         return {
           ...Object.fromEntries(form),
           id: c?.id ?? "",
@@ -630,7 +660,7 @@ function CaseForm({ item: c, section }: { item?: Case; section: Section }) {
           covered,
           photos,
           sensitive: photos.filter((_, i) => i && pics.pictures[i].blur),
-          bill: link,
+          bills: await store(billPics.pictures, true),
           shareBill: form.has("shareBill"),
           published,
         };
@@ -698,10 +728,10 @@ function CaseForm({ item: c, section }: { item?: Case; section: Section }) {
         />
       </fieldset>
       <fieldset>
-        <legend>Bill</legend>
+        <legend>Bills</legend>
         <Text
           name="total"
-          label="Total bill (₹)"
+          label="Total of all bills (₹)"
           type="number"
           min={0}
           max={10000000}
@@ -715,26 +745,13 @@ function CaseForm({ item: c, section }: { item?: Case; section: Section }) {
           max={10000000}
           value={manual || undefined}
         />
-        <label>
-          {keepBill ? "Replace the bill image" : "Bill image"}
-          <input type="file" name="bill" accept="image/*" />
-        </label>
-        {keepBill && c && (
-          <div className="billNow">
-            <a className="under" href={c.bill} target="_blank" rel="noreferrer">
-              View current bill
-            </a>
-            <button type="button" className="under" onClick={() => keep(false)}>
-              Remove bill
-            </button>
-          </div>
-        )}
+        <Bills {...billPics} />
         <Tick name="shareBill" on={c ? c.shareBill : true}>
-          Show a “View bill” link to visitors
+          Let visitors open the bills
         </Tick>
         <p className="wide">
-          The bill only ever appears as a link. Cover bank details, phone
-          numbers and signatures before you upload it.
+          Bills only ever appear as links. Cover bank details, phone numbers
+          and signatures before you upload them.
         </p>
       </fieldset>
       <fieldset>
@@ -743,18 +760,18 @@ function CaseForm({ item: c, section }: { item?: Case; section: Section }) {
           name="bio"
           label="Introduction"
           value={c?.bio}
-          auto={caseIntro(draft)}
+          auto={caseIntro(shown)}
           maxLength={2000}
         />
         <Written
           name="story"
           label="Story"
           value={c?.story}
-          auto={caseStory(draft)}
+          auto={caseStory(shown)}
           maxLength={5000}
         />
         <div className="wide autoText">
-          <p>{caseNote(draft)}</p>
+          <p>{caseNote(shown)}</p>
           <p>
             <b>
               {shivam.name} · {shivam.phone}

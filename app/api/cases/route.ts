@@ -3,7 +3,7 @@ import { z } from "zod";
 import { canWrite, identity } from "../auth";
 import { nameLink } from "../links";
 import { deletePhotos, hasPhoto, isUpload, servePhoto } from "../photos";
-import { bills, initialCases, type Stored } from "./records";
+import { bills, billsOf, initialCases, type Stored } from "./records";
 import type { Case, Section } from "../../content";
 
 const { DB } = env as unknown as { DB: D1Database };
@@ -54,7 +54,7 @@ export async function pledged(): Promise<Record<string, number>> {
   return Object.fromEntries(results.map((r) => [r.campaign, r.total]));
 }
 function present(e: Entry, online: number, admin: boolean): Case {
-  const { bill, photos, sensitive = [], shareBill, ...rest } = e.record;
+  const { bill, bills, photos, sensitive = [], shareBill, ...rest } = e.record;
   const url = (key: string) =>
     key.startsWith("/")
       ? key
@@ -67,7 +67,13 @@ function present(e: Entry, online: number, admin: boolean): Case {
     sensitive: sensitive.map(url),
     covered: Math.min(rest.total, rest.covered + online),
     online,
-    bill: bill && (shareBill || admin) ? "/api/cases?id=" + e.id + "&bill" : "",
+    bills:
+      shareBill || admin
+        ? billsOf(e.record).map(
+            (key) =>
+              "/api/cases?id=" + e.id + "&bill=" + encodeURIComponent(key),
+          )
+        : [],
     shareBill,
     published: e.published,
     edited: e.edited,
@@ -80,13 +86,16 @@ export async function GET(req: Request) {
   if (id) {
     const entry = await findCase(id);
     if (!entry || (!entry.published && !editor)) return json({}, 404);
-    const { photos, bill, shareBill } = entry.record;
+    const { photos, shareBill } = entry.record;
     const photo = params.get("photo");
     if (photo)
       return photos.includes(photo)
         ? servePhoto(photo, params.has("preview"))
         : json({}, 404);
-    if (!params.has("bill") || !bill || (!shareBill && !editor))
+    // Links shared before listings had several bills end in “&bill” alone.
+    const all = billsOf(entry.record),
+      bill = params.get("bill") === "" ? all[0] : params.get("bill");
+    if (!bill || !all.includes(bill) || (!shareBill && !editor))
       return json({}, 404);
     if (!bills[bill]) return servePhoto(bill);
     return new Response(
@@ -143,7 +152,9 @@ const schema = z.object({
   covered: money,
   photos: z.array(z.string()).max(20).default([]),
   sensitive: z.array(z.string()).max(20).default([]),
-  bill: z.string().nullable().default(null),
+  bills: z.array(z.string()).max(20).optional(),
+  // Only sent by an admin page left open since listings had a single bill.
+  bill: z.string().nullish(),
   shareBill: z.boolean().default(false),
 });
 const removable = (k: string) => isUpload(k) || k.startsWith("surgeries/");
@@ -151,33 +162,43 @@ export async function POST(req: Request) {
   if (!(await canWrite(req))) return json({}, 403);
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return json({}, 400);
-  const { id: input, edited, section, published, ...data } = parsed.data;
+  const {
+    id: input,
+    edited,
+    section,
+    published,
+    bill: outdated,
+    ...data
+  } = parsed.data;
+  if (outdated !== undefined && !data.bills) return json({}, 409);
   if (data.covered > data.total) return json({}, 400);
   const old = input ? await findCase(input) : null;
   if (input && !old) return json({}, 404);
   const id = input || crypto.randomUUID();
 
   // The browser sends back the links it was given. Turn them into stored keys.
-  const stored = (value: string) =>
+  const stored = (value: string, name = "photo") =>
     value.startsWith("/api/cases?")
-      ? new URL(value, req.url).searchParams.get("photo") || ""
+      ? new URL(value, req.url).searchParams.get(name) || ""
       : value;
-  const photos = data.photos.map(stored);
+  const photos = data.photos.map((p) => stored(p));
   const before = old?.record.photos ?? [];
   if (new Set(photos).size !== photos.length) return json({}, 400);
   for (const key of photos)
     if (!before.includes(key) && !(await hasPhoto(key))) return json({}, 400);
-  let bill = data.bill;
-  if (bill?.startsWith("/api/cases?")) bill = old?.record.bill ?? null;
-  else if (bill && !(await hasPhoto(bill))) return json({}, 400);
+  const oldBills = old ? billsOf(old.record) : [];
+  const newBills = data.bills?.map((b) => stored(b, "bill")) ?? oldBills;
+  if (new Set(newBills).size !== newBills.length) return json({}, 400);
+  for (const key of newBills)
+    if (!oldBills.includes(key) && !(await hasPhoto(key))) return json({}, 400);
 
   const animal = data.animal === "other" ? "animal" : data.animal;
   const record: Stored = {
     ...data,
     name: data.name || "Unnamed " + animal,
     photos,
-    sensitive: data.sensitive.map(stored).filter((k) => photos.includes(k)),
-    bill,
+    sensitive: data.sensitive.map((p) => stored(p)).filter((k) => photos.includes(k)),
+    bills: newBills,
     // The link follows the name until the listing is public. After that it stays put.
     slug: initialCases.some((c) => c.id === id)
       ? undefined
@@ -200,9 +221,9 @@ export async function POST(req: Request) {
     )
     .run();
   if (!result.meta.changes) return json({}, 409);
-  const kept = [...photos, bill];
+  const kept = [...photos, ...newBills];
   await deletePhotos(
-    [...before, old?.record.bill ?? ""].filter(
+    [...before, ...oldBills].filter(
       (k) => !kept.includes(k) && removable(k),
     ),
   );
@@ -222,7 +243,7 @@ export async function DELETE(req: Request) {
       : DB.prepare("DELETE FROM cases WHERE id=?").bind(id)
   ).run();
   await deletePhotos(
-    [...entry.record.photos, entry.record.bill ?? ""].filter(removable),
+    [...entry.record.photos, ...billsOf(entry.record)].filter(removable),
   );
   return json({});
 }

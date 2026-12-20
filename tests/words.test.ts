@@ -59,6 +59,9 @@ test("treatment and surgery follow progress and the bill", () => {
   assert.match(w.caseStory({ ...dog, covered: 0 }), /Nothing is covered yet/);
   assert.match(w.caseStory({ ...dog, covered: 17200 }), /₹17,200 bill is fully covered/);
   assert.match(w.caseStory({ ...dog, total: 0, covered: 0 }), /No bill amount/);
+  assert.match(w.caseStory({ ...dog, bills: ["a", "b", "c"] }), /The 3 bills come to ₹17,200\./);
+  assert.match(w.caseStory({ ...dog, bills: ["a", "b"], covered: 17200 }), /All 2 bills are fully covered, ₹17,200 in total/);
+  assert.match(w.caseStory({ ...dog, bills: ["a"] }), /The bill is ₹17,200/);
   assert.equal(w.caseIntro(kase({ section: "surgery", animal: "cat", name: "Grey tabby", condition: "Sterilization" })), "This grey tabby had sterilization surgery.");
   assert.equal(w.caseIntro(kase({ name: "Tommy", sex: "Male", condition: "Broken leg", area: "Saket" })), "Tommy, a male dog, needed treatment for a broken leg. Found in Saket.");
   assert.equal(w.caseIntro(kase({})), "This dog needed a vet’s help.");

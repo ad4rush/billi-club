@@ -667,7 +667,7 @@ details p {
     font-size: 1rem;
   }
 }
-@media (max-width: 1120px) {
+@media (max-width: 1200px) {
   .hamburger {
     display: grid;
     padding: 7px;
@@ -993,13 +993,9 @@ nav {
 nav > a {
   white-space: nowrap;
 }
-@media (min-width: 1121px) and (max-width: 1320px) {
+@media (min-width: 1201px) and (max-width: 1439px) {
   .wrap.bar {
     width: 94%;
-  }
-  .bar nav {
-    gap: 16px;
-    font-size: 1rem;
   }
 }
 nav a,
@@ -2282,11 +2278,6 @@ div.openImage.noPhoto {
   outline: 3px solid var(--red);
   outline-offset: 2px;
 }
-.billNow {
-  display: flex;
-  gap: 18px;
-  align-self: center;
-}
 .giving .progress {
   width: 100%;
 }
@@ -2417,16 +2408,71 @@ footer .credit {
     display: none;
   }
 }
-@media (min-width: 1121px) and (max-width: 1320px) {
+@media (min-width: 1201px) {
   header .logo {
-    font-size: 1.72rem;
+    font-size: 1.75rem;
   }
   header .logo img {
-    width: 45px;
+    width: 46px;
+  }
+  .bar nav {
+    gap: 22px;
   }
 }
-@media (min-width: 1121px) and (max-width: 1180px) {
+@media (min-width: 1201px) and (max-width: 1439px) {
   .bar nav {
-    gap: 11px;
+    gap: 16px;
   }
+}
+.billList summary {
+  cursor: pointer;
+  list-style: none;
+}
+.billList summary::-webkit-details-marker {
+  display: none;
+}
+.billList summary:after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-2px, -2px);
+}
+.billList[open] summary:after {
+  transform: rotate(225deg) translate(-2px, -2px);
+}
+.billList > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 0 8px;
+}
+.billList > div a {
+  border: 1.5px solid var(--line);
+  border-radius: 20px;
+  padding: 8px 14px;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.billList > div a:hover {
+  background: var(--cream);
+}
+details.billList {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.billList summary {
+  font-size: inherit;
+  padding: 0;
+}
+.mail a svg {
+  width: 22px;
+  height: 22px;
+}
+.mail .igProfile {
+  margin: 0;
+  gap: 10px;
+  font-weight: inherit;
 }

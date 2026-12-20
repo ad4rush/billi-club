@@ -9,6 +9,7 @@ import {
 } from "./content";
 import { ProfileView, Story } from "./portrait";
 import { Funding, money } from "./support";
+import { WhatsApp } from "./whatsapp";
 import { caseIntro, caseNote, caseStory, dateOf, shivam } from "./words";
 
 const copy = {
@@ -41,12 +42,28 @@ function Balance({ item }: { item: Case }) {
   );
 }
 /** Bills are only ever a link. They never appear among the photos. */
-function BillLink({ item }: { item: Case }) {
-  return item.bill ? (
-    <a className="billLink" href={item.bill} target="_blank" rel="noreferrer">
-      <ReceiptText size={17} /> View bill
-    </a>
-  ) : null;
+function BillLink({ item: { bills } }: { item: Case }) {
+  if (!bills.length) return null;
+  if (bills.length === 1)
+    return (
+      <a className="billLink" href={bills[0]} target="_blank" rel="noreferrer">
+        <ReceiptText size={17} /> View bill
+      </a>
+    );
+  return (
+    <details className="billList">
+      <summary className="billLink">
+        <ReceiptText size={17} /> View {bills.length} bills
+      </summary>
+      <div>
+        {bills.map((url, i) => (
+          <a key={url} href={url} target="_blank" rel="noreferrer">
+            Bill {i + 1}
+          </a>
+        ))}
+      </div>
+    </details>
+  );
 }
 export function CaseList({
   section,
@@ -221,6 +238,7 @@ export function CaseProfile({ item }: { item: Case }) {
           >
             <Phone size={17} /> {shivam.name} · {shivam.phone}
           </a>
+          <WhatsApp className="contactLine" about={item.name} />
         </>
       }
     />
