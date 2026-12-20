@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { areaNames, coordsFor, locationHelp } from "../app/areas.ts";
+import { areaNames, coordsFor, locationHelp, nearest } from "../app/areas.ts";
 import { byLink, freeSlug, linkOf, slugify } from "../app/slug.ts";
 
 test("names become links", () => {
@@ -30,4 +30,10 @@ test("location help matches the problem", () => {
   assert.match(locationHelp(3, "Android Chrome"), /try again/);
   assert.match(locationHelp(1, "iPhone Instagram 300"), /Instagram/);
   assert.ok(areaNames.every((a) => coordsFor(a)));
+});
+test("choosing a place narrows the list", () => {
+  const by = (n: number) => n;
+  assert.deepEqual(nearest([24, 14, 3, Infinity], by), { cats: [3, 14], close: true });
+  assert.deepEqual(nearest([48, 17, 24], by), { cats: [17, 24], close: false });
+  assert.deepEqual(nearest([Infinity], by), { cats: [], close: false });
 });

@@ -36,7 +36,14 @@ import { Portrait } from "./portrait";
 import { CaseList, CaseProfile } from "./cases";
 import { Manage } from "./manage";
 import { Donate } from "./support";
-import { areaNames, areas, coordsFor, locationHelp } from "./areas";
+import {
+  areaNames,
+  areas,
+  coordsFor,
+  locationHelp,
+  nearbyKm,
+  nearest,
+} from "./areas";
 import { byLink, linkOf } from "./slug";
 import { WhatsApp } from "./whatsapp";
 type Listings = {
@@ -784,13 +791,27 @@ function Listing({ kind }: { kind: string }) {
     const centre = c.coords ?? coordsFor(c.location);
     return coords && centre ? distance(coords, centre) : Infinity;
   };
-  // Every cat stays on the page. Choosing a place only changes the order.
-  const shown = coords
-    ? [...group].sort((a, b) => {
-        const [x, y] = [away(a), away(b)];
-        return x === y ? 0 : x - y;
-      })
-    : group;
+  const { cats: shown, close } = coords
+    ? nearest(group, away)
+    : { cats: group, close: true };
+  const from = place || "you";
+  const found = !coords
+    ? ""
+    : close
+      ? shown.length +
+        (shown.length === 1 ? " cat" : " cats") +
+        " within " +
+        nearbyKm +
+        " km of " +
+        from +
+        "."
+      : "No cats within " +
+        nearbyKm +
+        " km of " +
+        from +
+        (shown.length > 1
+          ? " right now. These are the closest."
+          : " right now. This is the closest.");
   const distanceText = (c: Cat) => {
     const km = away(c);
     if (km === Infinity) return "";
@@ -861,7 +882,7 @@ function Listing({ kind }: { kind: string }) {
         (p) =>
           finish(() => {
             loc([p.coords.latitude, p.coords.longitude]);
-            tell("Nearest cats first. Distances are approximate.");
+            tell("");
           }),
         (e) =>
           e.code === 1 || precise ? finish(() => fail(e.code)) : ask(true),
@@ -901,15 +922,12 @@ function Listing({ kind }: { kind: string }) {
                   attempt.current++;
                   set(area);
                   loc(areas[area]);
-                  tell(
-                    area &&
-                      "Cats nearest to " +
-                        area +
-                        " first. Distances are approximate.",
-                  );
+                  tell("");
                 }}
               >
-                <option value="">Or choose your area</option>
+                <option value="">
+                  {place ? "All areas" : "Or choose your area"}
+                </option>
                 {areaNames.map((v) => (
                   <option key={v}>{v}</option>
                 ))}
@@ -922,7 +940,22 @@ function Listing({ kind }: { kind: string }) {
           <Instagram />
         </div>
       )}
-      {msg && <p role="status">{msg}</p>}
+      {(msg || found) && (
+        <p role="status">
+          {msg || found}{" "}
+          {!msg && shown.length < group.length && (
+            <button
+              className="under"
+              onClick={() => {
+                set("");
+                loc(undefined);
+              }}
+            >
+              Show all {group.length} cats
+            </button>
+          )}
+        </p>
+      )}
       <div
         className={
           "grid routes roster" + (group.length === 2 ? " pair" : "")

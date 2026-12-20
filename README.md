@@ -24,7 +24,7 @@ Delete listing removes a listing and its uploads for good. Starting records leav
 
 Virtual adoption is a separate choice on each cat. Adoptable cats don't get it automatically.
 
-The Adopt page can list the nearest cats first, from the visitor's location or a chosen area. It uses the neighbourhood named in the cat's area, matched against app/areas.ts. Add missing neighbourhoods there. Use area centres only, never a home address. Adopted profiles join Happy tails.
+The Adopt page can show cats within 15 km, nearest first, of the visitor's location or a chosen area. It uses the neighbourhood named in the cat's area, matched against app/areas.ts. Add missing neighbourhoods there. Use area centres only, never a home address. Adopted profiles join Happy tails.
 
 Photos are shrunk in the browser, get a small preview and are stored in R2. Older cat photos stay in D1 and still work. Treatment and surgery records live in the `cases` table. The starting records are in app/api/cases/records.ts until an administrator edits them.
 

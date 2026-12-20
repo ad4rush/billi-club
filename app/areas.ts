@@ -50,6 +50,17 @@ export const areas: Record<string, [number, number]> = {
   "Vasant Kunj": [28.529, 77.154],
 };
 const names = Object.keys(areas).sort((a, b) => b.length - a.length);
+export const nearbyKm = 15;
+/** Listings within reach, nearest first. If none are, the two closest instead. */
+export function nearest<T>(items: T[], away: (item: T) => number) {
+  const sorted = items
+    .filter((c) => away(c) < Infinity)
+    .sort((a, b) => away(a) - away(b));
+  const within = sorted.filter((c) => away(c) <= nearbyKm);
+  return within.length
+    ? { cats: within, close: true }
+    : { cats: sorted.slice(0, 2), close: false };
+}
 export const areaNames = Object.keys(areas).sort();
 /** Why the phone didn't share a location, and what to do about it. */
 export function locationHelp(code: number, agent: string) {
