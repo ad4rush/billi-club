@@ -1,5 +1,6 @@
 import { canWrite, identity, onSites } from "../auth";
 import { initialCats } from "./profiles";
+import { deletePhotos, hasPhoto, isUpload, servePhoto } from "../photos";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 const { DB } = env as unknown as { DB: D1Database };
@@ -37,6 +38,16 @@ export async function GET(req: Request) {
     )
       .bind(...(asset ? [id, asset] : [id]))
       .first<ArrayBuffer>("photo");
+    if (!img?.byteLength && asset && isUpload(asset)) {
+      const row = await DB.prepare("SELECT id,profile,edited FROM cats WHERE id=?")
+        .bind(id)
+        .first<Row>();
+      const cat = row && profileFor(row);
+      return cat?.images.some((i: string) => i.endsWith("&asset=" + asset)) &&
+        (editor || cat.status !== "hidden")
+        ? servePhoto(asset, params.get("preview") === "1")
+        : json({}, 404);
+    }
     return img?.byteLength
       ? new Response(img, {
           headers: {
@@ -54,7 +65,10 @@ export async function GET(req: Request) {
   for (const cat of initialCats) {
     const saved = profiles.find((p) => p.id === cat.id);
     if (!saved) profiles.push({ ...cat, image: cat.images[0] });
-    else if ("video" in cat) saved.video = cat.video;
+    else {
+      if ("video" in cat) saved.video = cat.video;
+      saved.virtual ??= "virtual" in cat && cat.virtual;
+    }
   }
   return json({
     editor,
@@ -80,7 +94,7 @@ export async function GET(req: Request) {
 }
 const short = z.string().trim().max(100).default("");
 const schema = z.object({
-  name: z.string().trim().min(1).max(100),
+  name: z.string().trim().max(100).default(""),
   bio: z.string().trim().max(2500).default(""),
   story: z.string().trim().max(5000).default(""),
   age: short,
@@ -117,27 +131,22 @@ const schema = z.object({
   coords: z
     .tuple([z.number().min(-90).max(90), z.number().min(-180).max(180)])
     .optional(),
-  status: z.enum(["adopt", "virtual", "treatment", "adopted", "hidden"]),
-  goal: z.number().positive().int().max(10000000).optional(),
+  status: z.enum(["adopt", "virtual", "adopted", "hidden"]),
+  virtual: z.boolean().default(false),
 });
 export async function POST(req: Request) {
   if (!(await canWrite(req))) return json({}, 403);
-  if (Number(req.headers.get("content-length")) > 23000000)
-    return json({}, 413);
-  const form = await req.formData();
-  const input = String(form.get("id") || ""),
-    id = input || crypto.randomUUID();
-  let result, order;
-  try {
-    result = schema.parse(JSON.parse(String(form.get("profile"))));
-    order = z
-      .array(z.string())
-      .max(20)
-      .parse(JSON.parse(String(form.get("order") || "[]")));
-  } catch {
-    return json({}, 400);
-  }
-  if (result.status === "treatment" && !result.goal) return json({}, 400);
+  const body = z
+    .object({
+      id: z.string().default(""),
+      profile: schema,
+      // Existing photo links and newly uploaded photo keys. The first is the main photo.
+      photos: z.array(z.string()).max(20),
+    })
+    .safeParse(await req.json().catch(() => null));
+  if (!body.success) return json({}, 400);
+  const { id: input, profile: result, photos } = body.data;
+  const id = input || crypto.randomUUID();
   const row = input
     ? await DB.prepare("SELECT id,profile,edited FROM cats WHERE id=?")
         .bind(id)
@@ -148,75 +157,34 @@ export async function POST(req: Request) {
   const before: string[] = row
     ? profileFor(row).images
     : (initial?.images ?? []);
-  if (!form.has("order")) order = form.has("photo") ? ["photo"] : before;
-  if (
-    order.length > 20 ||
-    new Set(order).size !== order.length ||
-    !order.length
-  )
-    return json({}, 400);
+  if (new Set(photos).size !== photos.length) return json({}, 400);
   const images: string[] = [];
-  const writes = [];
-  for (const item of order) {
-    if (before.includes(item)) {
-      images.push(item);
-      continue;
-    }
-    const file = form.get(item);
-    if (
-      !(file instanceof File) ||
-      file.type !== "image/jpeg" ||
-      !file.size ||
-      file.size > 950000
-    )
-      return json({}, 400);
-    const thumbnail = form.get(item + "-preview");
-    if (
-      thumbnail &&
-      (!(thumbnail instanceof File) ||
-        thumbnail.type !== "image/jpeg" ||
-        thumbnail.size > 160000 ||
-        !thumbnail.size)
-    )
-      return json({}, 400);
-    const key = crypto.randomUUID();
-    images.push("/api/cats?photo=" + id + "&asset=" + key);
+  for (const item of photos) {
+    if (before.includes(item)) images.push(item);
+    else if (await hasPhoto(item))
+      images.push("/api/cats?photo=" + id + "&asset=" + item);
+    else return json({}, 400);
+  }
+  const removed = before.filter((old) => !images.includes(old));
+  const keys = removed
+    .map((old) => new URL(old, req.url).searchParams.get("asset") || "")
+    .filter(Boolean);
+  const writes = keys.map((key) =>
+    DB.prepare("DELETE FROM cat_photos WHERE cat_id=? AND id=?").bind(id, key),
+  );
+  if (removed.some((old) => /^\/api\/cats\?(?!.*&asset=)/.test(old)))
     writes.push(
-      DB.prepare(
-        "INSERT INTO cat_photos (id,cat_id,photo,thumbnail) VALUES(?,?,?,?)",
-      ).bind(
-        key,
-        id,
-        await file.arrayBuffer(),
-        thumbnail instanceof File ? await thumbnail.arrayBuffer() : null,
-      ),
+      DB.prepare("UPDATE cats SET photo=zeroblob(0) WHERE id=?").bind(id),
     );
-  }
-  for (const old of before) {
-    if (images.includes(old)) continue;
-    const key = new URL(old, req.url).searchParams.get("asset");
-    if (key)
-      writes.push(
-        DB.prepare("DELETE FROM cat_photos WHERE cat_id=? AND id=?").bind(
-          id,
-          key,
-        ),
-      );
-    else if (old.startsWith("/api/cats?"))
-      writes.push(
-        DB.prepare("UPDATE cats SET photo=zeroblob(0) WHERE id=?").bind(id),
-      );
-  }
-  const profile = JSON.stringify({ ...result, images });
-  const save = row
-    ? DB.prepare("UPDATE cats SET profile=?,edited=? WHERE id=?").bind(
-        profile,
-        Date.now(),
-        id,
-      )
-    : DB.prepare(
-        "INSERT INTO cats(id,profile,edited,photo) VALUES(?,?,?,zeroblob(0))",
-      ).bind(id, profile, Date.now());
+  const name =
+    result.name ||
+    (result.bondedPair || result.kittenCount ? "Kittens" : "Unnamed cat");
+  const profile = JSON.stringify({ ...result, name, images });
+  const save = DB.prepare(
+    `INSERT INTO cats(id,profile,edited,photo) VALUES(?1,?2,?3,zeroblob(0))
+     ON CONFLICT(id) DO UPDATE SET profile=?2,edited=?3`,
+  ).bind(id, profile, Date.now());
   await DB.batch([save, ...writes]);
-  return json({ ok: true });
+  await deletePhotos(keys.filter(isUpload));
+  return json({ id });
 }

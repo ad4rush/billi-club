@@ -1,0 +1,199 @@
+import { env } from "cloudflare:workers";
+import { z } from "zod";
+import { canWrite, identity } from "../auth";
+import { deletePhotos, hasPhoto, isUpload, servePhoto } from "../photos";
+import { bills, initialCases, type Stored } from "./records";
+import type { Case, Section } from "../../content";
+
+const { DB } = env as unknown as { DB: D1Database };
+const json = (data: unknown, status = 200) =>
+  Response.json(data, {
+    status,
+    headers: { "Cache-Control": "private, no-store" },
+  });
+type Row = {
+  id: string;
+  section: Section;
+  record: string;
+  published: number;
+  edited: number;
+};
+type Entry = {
+  id: string;
+  section: Section;
+  record: Stored;
+  published: boolean;
+  edited: number;
+};
+const fromRow = (r: Row): Entry => ({
+  ...r,
+  record: JSON.parse(r.record),
+  published: !!r.published,
+});
+const starter = (c: (typeof initialCases)[number]): Entry => ({
+  ...c,
+  published: true,
+  edited: 0,
+});
+export async function findCase(id: string): Promise<Entry | null> {
+  const row = await DB.prepare("SELECT * FROM cases WHERE id=?")
+    .bind(id)
+    .first<Row>();
+  const first = initialCases.find((c) => c.id === id);
+  return row ? fromRow(row) : first ? starter(first) : null;
+}
+/** Confirmed Razorpay gifts, added to the amount the administrator entered. */
+export async function pledged(): Promise<Record<string, number>> {
+  const { results } = await DB.prepare(
+    "SELECT campaign,SUM(amount) AS total FROM pledges WHERE confirmed_at IS NOT NULL GROUP BY campaign",
+  ).all<{ campaign: string; total: number }>();
+  return Object.fromEntries(results.map((r) => [r.campaign, r.total]));
+}
+function present(e: Entry, online: number, admin: boolean): Case {
+  const { bill, photos, sensitive = [], shareBill, ...rest } = e.record;
+  const url = (key: string) =>
+    key.startsWith("/")
+      ? key
+      : "/api/cases?id=" + e.id + "&photo=" + encodeURIComponent(key);
+  return {
+    ...rest,
+    id: e.id,
+    section: e.section,
+    images: photos.map(url),
+    sensitive: sensitive.map(url),
+    covered: Math.min(rest.total, rest.covered + online),
+    online,
+    bill: bill && (shareBill || admin) ? "/api/cases?id=" + e.id + "&bill" : "",
+    shareBill,
+    published: e.published,
+    edited: e.edited,
+  };
+}
+export async function GET(req: Request) {
+  const params = new URL(req.url).searchParams;
+  const { editor } = await identity(req);
+  const id = params.get("id");
+  if (id) {
+    const entry = await findCase(id);
+    if (!entry || (!entry.published && !editor)) return json({}, 404);
+    const { photos, bill, shareBill } = entry.record;
+    const photo = params.get("photo");
+    if (photo)
+      return photos.includes(photo)
+        ? servePhoto(photo, params.has("preview"))
+        : json({}, 404);
+    if (!params.has("bill") || !bill || (!shareBill && !editor))
+      return json({}, 404);
+    if (!bills[bill]) return servePhoto(bill);
+    return new Response(
+      Uint8Array.from(atob(bills[bill].split(",")[1]), (c) => c.charCodeAt(0)),
+      {
+        headers: {
+          "Content-Type": "image/jpeg",
+          "Cache-Control": "private, max-age=3600",
+        },
+      },
+    );
+  }
+  const [{ results }, gifts] = await Promise.all([
+    DB.prepare("SELECT * FROM cases").all<Row>(),
+    pledged(),
+  ]);
+  const entries = results.map(fromRow);
+  for (const c of initialCases)
+    if (!entries.some((e) => e.id === c.id)) entries.push(starter(c));
+  return json(
+    entries
+      .filter((e) => e.published || editor)
+      .sort((a, b) =>
+        (b.record.date || "").localeCompare(a.record.date || ""),
+      )
+      .map((e) => present(e, gifts[e.id] ?? 0, editor)),
+  );
+}
+const short = z.string().trim().max(120).default("");
+const money = z.number().int().min(0).max(10_000_000).default(0);
+// Nothing is compulsory. Blank fields are left off the public page.
+const schema = z.object({
+  id: z.string().default(""),
+  edited: z.number().default(0),
+  section: z.enum(["treatment", "surgery"]),
+  published: z.boolean().default(false),
+  name: z.string().trim().max(80).default(""),
+  animal: z.enum(["cat", "dog", "other"]).default("cat"),
+  sex: short,
+  age: short,
+  area: short,
+  condition: short,
+  clinic: short,
+  progress: z
+    .enum(["", "In treatment", "Recovering", "Recovered"])
+    .default(""),
+  date: z
+    .string()
+    .regex(/^$|^20\d\d-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/)
+    .default(""),
+  bio: z.string().trim().max(2000).default(""),
+  story: z.string().trim().max(5000).default(""),
+  total: money,
+  covered: money,
+  photos: z.array(z.string()).max(20).default([]),
+  sensitive: z.array(z.string()).max(20).default([]),
+  bill: z.string().nullable().default(null),
+  shareBill: z.boolean().default(false),
+});
+export async function POST(req: Request) {
+  if (!(await canWrite(req))) return json({}, 403);
+  const parsed = schema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return json({}, 400);
+  const { id: input, edited, section, published, ...data } = parsed.data;
+  if (data.covered > data.total) return json({}, 400);
+  const old = input ? await findCase(input) : null;
+  if (input && !old) return json({}, 404);
+  const id = input || crypto.randomUUID();
+
+  // The browser sends back the links it was given. Turn them into stored keys.
+  const stored = (value: string) =>
+    value.startsWith("/api/cases?")
+      ? new URL(value, req.url).searchParams.get("photo") || ""
+      : value;
+  const photos = data.photos.map(stored);
+  const before = old?.record.photos ?? [];
+  if (new Set(photos).size !== photos.length) return json({}, 400);
+  for (const key of photos)
+    if (!before.includes(key) && !(await hasPhoto(key))) return json({}, 400);
+  let bill = data.bill;
+  if (bill?.startsWith("/api/cases?")) bill = old?.record.bill ?? null;
+  else if (bill && !(await hasPhoto(bill))) return json({}, 400);
+
+  const animal = data.animal === "other" ? "animal" : data.animal;
+  const record: Stored = {
+    ...data,
+    name: data.name || "Unnamed " + animal,
+    photos,
+    sensitive: data.sensitive.map(stored).filter((k) => photos.includes(k)),
+    bill,
+  };
+  const result = await DB.prepare(
+    `INSERT INTO cases(id,section,record,published,edited) VALUES(?1,?2,?3,?4,?5)
+     ON CONFLICT(id) DO UPDATE SET section=?2,record=?3,published=?4,edited=?5
+     WHERE cases.edited=?6`,
+  )
+    .bind(
+      id,
+      section,
+      JSON.stringify(record),
+      published ? 1 : 0,
+      Date.now(),
+      edited,
+    )
+    .run();
+  if (!result.meta.changes) return json({}, 409);
+  const kept = [...photos, bill];
+  await deletePhotos(
+    [...before, old?.record.bill ?? ""].filter(
+      (k) => !kept.includes(k) && (isUpload(k) || k.startsWith("surgeries/")),
+    ),
+  );
+  return json({ id });
+}

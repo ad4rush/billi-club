@@ -39,12 +39,19 @@
   src: url(/fonts/1.ttf);
 }
 :root {
+  --vh: 1vh;
   --paper: #fffcf6;
   --cream: #fff2d9;
   --ink: #251f20;
   --red: #ec4f22;
   --lav: #d4c3f5;
   --line: #ded7cd;
+}
+/* dvh follows the visible space around mobile browser bars. Older phones use vh. */
+@supports (height: 1dvh) {
+  :root {
+    --vh: 1dvh;
+  }
 }
 * {
   box-sizing: border-box;
@@ -93,7 +100,7 @@ summary:focus-visible {
   margin: auto;
 }
 main {
-  min-height: 73vh;
+  min-height: calc(73 * var(--vh));
 }
 img {
   display: block;
@@ -354,8 +361,8 @@ dialog::backdrop {
   padding: 14px;
 }
 .viewer img {
-  height: 70vh;
-  width: min(80vw, 75vh);
+  height: calc(70 * var(--vh));
+  width: min(80vw, 75 * var(--vh));
   object-fit: contain;
   background: #241d20;
   border-radius: 12px;
@@ -660,7 +667,7 @@ details p {
     font-size: 1rem;
   }
 }
-@media (max-width: 960px) {
+@media (max-width: 1120px) {
   .hamburger {
     display: grid;
     padding: 7px;
@@ -681,13 +688,15 @@ details p {
     background: var(--paper);
     gap: 0;
     padding: 18px 6%;
-    max-height: 78vh;
+    max-height: calc(100 * var(--vh) - 94px);
     overflow: auto;
     box-shadow: 0 14px 25px #32160313;
   }
   .bar nav a {
     width: fit-content;
   }
+}
+@media (max-width: 960px) {
   .dropdown {
     position: static;
     background: var(--cream);
@@ -715,6 +724,9 @@ details p {
   }
   .bar {
     height: 72px;
+  }
+  .bar nav.show {
+    max-height: calc(100 * var(--vh) - 72px);
   }
   .logo {
     font-size: 1.6rem;
@@ -981,7 +993,7 @@ nav {
 nav > a {
   white-space: nowrap;
 }
-@media (min-width: 961px) and (max-width: 1150px) {
+@media (min-width: 1121px) and (max-width: 1320px) {
   .wrap.bar {
     width: 94%;
   }
@@ -1031,7 +1043,7 @@ nav [aria-current="page"] {
   color: white;
   overflow: hidden;
   background: #30291f;
-  --height: max(675px, 94svh);
+  --height: max(675px, 94 * var(--vh));
 }
 .sceneInner {
   position: relative;
@@ -1262,7 +1274,7 @@ nav [aria-current="page"] {
 }
 .empty img.cat {
   border-radius: 50% 50% 8px 8px;
-  max-height: 58vh;
+  max-height: calc(58 * var(--vh));
 }
 footer a:not(.logo) {
   font-weight: 500;
@@ -1296,7 +1308,7 @@ footer .logo img {
     gap: 16px;
   }
   .scene {
-    --height: max(630px, 90svh);
+    --height: max(630px, 90 * var(--vh));
   }
 
   .message p {
@@ -1305,11 +1317,11 @@ footer .logo img {
 }
 @media (max-width: 740px) {
   .scene {
-    --height: max(685px, 99svh);
+    --height: calc(100 * var(--vh));
   }
   .sceneInner {
     align-items: flex-end;
-    padding: 290px 0 96px;
+    padding: 88px 0 96px;
   }
   .slide img {
     width: 100%;
@@ -1436,7 +1448,7 @@ h2 {
 }
 .giftPhoto {
   width: 100%;
-  height: clamp(200px, 30vh, 365px);
+  height: clamp(200px, 30 * var(--vh), 365px);
   object-fit: cover;
   object-position: 50% 42%;
   border-radius: 22px;
@@ -2052,8 +2064,7 @@ footer a.igProfile:not(.logo) {
   }
 }
 
-/* Surgery records */
-.ledger .intro {margin:16px 0 28px;max-width:56ch;font-size:1.16rem}
+/* Treatment and surgery */
 .ledgerStats,.futureFund {background:var(--cream);border-radius:24px;padding:clamp(18px,4vw,34px)}
 .ledgerStats {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:10px}
 .ledgerStats strong {display:block;font:700 clamp(1.45rem,4vw,2.25rem)/1.35 Book,serif;color:var(--red)}
@@ -2070,10 +2081,7 @@ footer a.igProfile:not(.logo) {
   text-wrap: balance;
 }
 .nextSurgeryLink:hover {color: var(--ink)}
-.billRow {display:flex;align-items:flex-start;gap:24px;padding:32px 0;border-bottom:1px solid var(--line)}
-.patient {width:104px;height:104px;object-fit:cover;border-radius:24px;display:grid;place-items:center;background:var(--cream);color:var(--red);flex:none}
-.billBody {flex:1;min-width:0;overflow-wrap:anywhere}
-.billTop,.billActions,.billActions a,.paidBill,.openBill {display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.paidBill,.openBill {display:flex;flex-wrap:wrap;gap:9px;align-items:center}
 .billTop {justify-content:space-between;align-items:flex-start}
 .billRow time {font-size:.94rem;color:#555f53}
 .billRow h3 {margin:5px 0;font-size:clamp(1.3rem,4vw,1.65rem)}
@@ -2083,19 +2091,225 @@ footer a.igProfile:not(.logo) {
 .paidBill {color:#294832;background:#e3ecdf}
 .openBill {background:var(--gold)}
 .futureFund {margin-top:38px}
-.futureFund p,.ledger.manage h1,.manage h1+.btn {margin:14px 0 20px}
+.futureFund p {margin:14px 0 20px}
 .manage .check {display:flex;gap:9px;align-items:center}
 .manage input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--red)}
-.ledger input {width:100%;min-width:0}
-.ledger form>div {min-width:0}
-.ledger .check,.ledger input[type=file]{margin:10px 0}
 @media(max-width:620px){
- .billRow {gap:14px;position:relative}
- .billRow div.patient{display:none}
- .billRow img.patient{width:66px;height:76px;border-radius:16px;position:absolute;right:0;top:30px}
- .billRow>a+.billBody .billTop{padding-right:74px}
- .billBody>p {margin-top:10px}
- .billActions{gap:16px}
  .ledgerStats {gap:8px;padding:17px 12px;font-size:.88rem}
  .ledgerStats strong{font-size:clamp(1.15rem,5.5vw,1.5rem)}
+}
+
+.roster > article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.roster > article > a:first-child {
+  width: 100%;
+}
+.roster > article .paidBill,
+.roster > article .openBill {
+  width: fit-content;
+  margin-top: 12px;
+}
+.roster > article .meetLink {
+  display: block;
+  width: fit-content;
+}
+.paidBill,
+.openBill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.billLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.billLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.noPhoto {
+  display: grid;
+  place-items: center;
+  background: var(--cream);
+  color: var(--red);
+  aspect-ratio: 1.18;
+}
+div.openImage.noPhoto {
+  cursor: default;
+  aspect-ratio: 1.06;
+}
+.veiled {
+  overflow: hidden;
+}
+.veiled img {
+  filter: blur(26px);
+  transform: scale(1.15);
+}
+.thumbs .veiled img {
+  filter: blur(9px);
+}
+.openImage.veiled {
+  cursor: pointer;
+}
+.openImage.veiled span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  background: #251f2099;
+  color: white;
+}
+.virtualLink {
+  margin: 0 0 22px;
+}
+.portrait + .virtualLink,
+.wrap > .virtualLink:only-child {
+  margin: 26px 0 0;
+}
+.cat.founder {
+  object-position: 50% 30%;
+  aspect-ratio: 0.86;
+  max-height: 640px;
+}
+.manageTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0;
+}
+.manageTabs a {
+  padding: 10px 18px;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  font-weight: 600;
+}
+.manageTabs a[aria-current] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: white;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 14px;
+}
+.tiles button {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 8px 8px 12px;
+  overflow-wrap: anywhere;
+}
+.tiles button[aria-pressed="true"] {
+  border-color: var(--red);
+  box-shadow: 0 0 0 1px var(--red);
+}
+.tiles img,
+.tiles .noPhoto {
+  width: 100%;
+  aspect-ratio: 1.1;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+.tiles .addTile {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  background: var(--cream);
+  min-height: 150px;
+}
+.editing {
+  margin-top: 44px;
+  scroll-margin-top: 24px;
+}
+.manage form {
+  grid-template-columns: 1fr;
+  margin-top: 24px;
+}
+.manage fieldset:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 16px 18px;
+  align-items: start;
+  border-radius: 18px;
+  padding: 20px;
+}
+.manage legend {
+  font-weight: 700;
+  font-size: 1.15rem;
+  padding: 0 8px;
+}
+.manage fieldset label {
+  margin: 0;
+}
+.manage fieldset input:not([type="checkbox"]) {
+  width: 100%;
+}
+.manage fieldset > p,
+.manage .wide {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.manage fieldset p {
+  font-size: 0.98rem;
+}
+.editPhotos figcaption b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  color: var(--red);
+  margin: 4px 0;
+}
+.editPhotos .check {
+  font-size: 14px;
+}
+.mainPhoto img {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+.billNow {
+  display: flex;
+  gap: 18px;
+  align-self: center;
+}
+.giving .progress {
+  width: 100%;
+}
+/* Phones held sideways */
+@media (max-height: 500px) and (orientation: landscape) {
+  .scene {
+    --height: calc(100 * var(--vh));
+  }
+  .sceneInner {
+    padding: 84px 0 52px;
+  }
+  .message h1 {
+    font-size: 2.4rem;
+  }
+  .message p {
+    font-size: 1rem;
+    margin: 8px 0 12px;
+  }
+  .gift {
+    min-height: 44px;
+    padding: 9px 24px;
+  }
+  .film {
+    bottom: 6px;
+  }
 }

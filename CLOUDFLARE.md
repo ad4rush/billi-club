@@ -1,6 +1,20 @@
 # Running Billi Club on your own Cloudflare account
 
-The current public site continues to use ChatGPT Sites. The standalone build uses the same Worker, D1 tables, photos and Happy Tails archive. Initial cat profiles and the three supplied bill excerpts travel with the code. The surgery list populates an empty database on first use. New edits live in D1. Surgery uploads live in a private R2 bucket. The existing cat editor stores uploads in D1.
+Live at https://catadoptdelhi.org since 20 December 2026, in the catadoptdelhi@gmail.com Cloudflare account. The older ChatGPT Sites copy is separate and does not share edits.
+
+To publish a code change, sign in with `npx wrangler login` and run:
+
+```sh
+export D1_ID=e619d396-37e3-4c4f-9fdb-a4af5257b74c R2_BUCKET=billi-club DOMAIN=catadoptdelhi.org
+export ACCESS_TEAM=crimson-block-65b7 ACCESS_AUD=99773ace216099228dd6eebffc3494e5a155b1cf28c1a79b6515728cf8c30d4e
+npm run cf:build
+npx wrangler d1 migrations apply DB --remote --config dist/server/cloudflare.json
+npx wrangler deploy --config dist/server/cloudflare.json
+```
+
+These values are identifiers, not passwords. Admin sign-in is the Access application "Billi Club admin" on `/admin`. To add an admin, add the email both there and in `app/api/auth.ts`. The sections below record the original setup.
+
+The standalone build uses the same Worker, D1 tables, photos and Happy Tails archive. Initial cat profiles and the four supplied bills travel with the code. New edits live in D1. All new photos and bills live in a private R2 bucket.
 
 ## Local rehearsal
 
@@ -15,7 +29,7 @@ npx wrangler dev --local --config dist/server/cloudflare.json
 
 ## Before switching over
 
-1. Choose a domain you control in Cloudflare. You can start with a test subdomain. Create D1 database `billi-club` and a private R2 bucket. Leave public bucket access disabled.
+1. Register `catadoptdelhi.org` in Cloudflare. R2 asks for a payment card even though its free allowance covers this site. You can start with a test subdomain. Create D1 database `billi-club` and a private R2 bucket. Leave public bucket access disabled.
 2. In Cloudflare Zero Trust, set up a self-hosted Access application on the chosen hostname at `/admin`. Allow only the two authorised admins listed in `app/api/auth.ts`. Leave the cookie available at the root path so same-origin requests to the public APIs carry the signed Access token. Keep the public website outside the Access application. The Worker verifies issuer, audience, signature, expiry and admin email. The original Sites identity headers are trusted only on the existing managed hostname.
 3. Set local environment variables `D1_ID` (UUID), `R2_BUCKET` (bucket name), `ACCESS_TEAM` (team slug only), `ACCESS_AUD` (application audience tag) and `DOMAIN` (hostname only). Keep credentials out of Git. Authenticate Wrangler with the intended account.
 4. Run the commands below. The migration command creates tables in the target D1. Review the generated config before deploying. The last command attaches the domain and changes live routing.

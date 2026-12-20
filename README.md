@@ -1,10 +1,18 @@
 # Billi Club
 
-Run `npm ci` and `npm run dev` for local development. The Sites build helper packages the Vinext Worker and D1 migrations from `drizzle`. Apply these in order to a new local DB after the first build with `node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_payments.sql`, then repeat with 0002_cats.sql.
+Run `npm ci` and `npm run dev` for local development. The Sites build helper packages the Vinext Worker and D1 migrations from `drizzle`. Apply these in order to a new local DB after the first build with `node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_payments.sql`, then repeat with the remaining files in number order.
 
-## Profiles
+## Listings
 
-Open Admin sign in in the footer. The server checks the platform identity against the admin list or original owner digest. No local identity is trusted. Only publish photos and contact details approved for sharing. Coordinates are public so use neighbourhood centres only. Hidden profiles and their photos are available only to administrators. Adopted profiles join Happy tails. Use a new profile for a new fundraiser so its payments have a unique campaign ID.
+Open Admin sign in in the footer. Manage listings has three parts: Adoption, Treatment and Surgeries. Nothing on the forms is compulsory, and empty boxes stay off the public page. The server checks the platform identity against the admin list or original owner digest. No local identity is trusted. Only publish photos and contact details approved for sharing. Hidden listings and their photos are available only to administrators.
+
+All three sections use one card and one profile layout (`ProfileView` in app/portrait.tsx). Treatment and surgery pages add totals at the top, and adoption does not. Bills are never shown among the photos. They only appear as a View bill link. The first photo is the main photo. Photos marked Blur need a tap to view.
+
+Virtual adoption is a separate choice on each cat. Adoptable cats don't get it automatically.
+
+Nearby search uses the neighbourhood named in the cat's area, matched against app/areas.ts. Add missing neighbourhoods there. Use area centres only, never a home address. Adopted profiles join Happy tails.
+
+Photos are shrunk in the browser, get a small preview and are stored in R2. Older cat photos stay in D1 and still work. Treatment and surgery records live in the `cases` table. The starting records are in app/api/cases/records.ts until an administrator edits them.
 
 The supplied gallery is in public and app/content.ts. Empty categories link to the form, contact email or general rescue instead. The same file contains the application form, wishlist and care links.
 
@@ -14,4 +22,4 @@ One-time UPI links in app/support.tsx use the supplied address. Reconcile direct
 
 Razorpay remains disabled until RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET are all configured as runtime secrets. Keep them out of Git. Test with a merchant test account first. Configure payment capture, subscriptions and a payment.captured webhook to the public HTTPS /api/payments endpoint with its own matching signing secret. An owner-only site cannot receive external webhooks. Check provider eligibility and account settings, test the full payment, refund and cancellation process, and confirm policies before going live.
 
-Monthly gifts are 12 monthly charges. Covering fees adds 3% of the gift. Only a verified captured Razorpay payment on a treatment order counts towards its total. The progress total is gross gifts excluding the fee, with no automatic refund adjustments. Review refunds separately. The site shows the ten latest donor names or Anonymous and amounts. No donor tax or bank details are stored here.
+Monthly gifts are 12 monthly charges. Covering fees adds 3% of the gift. The covered amount is what the administrator entered plus verified captured Razorpay payments for that listing, so never type Razorpay gifts in by hand. Online gifts are counted before the fee, with no automatic refund adjustments. Review refunds separately. The site shows the ten latest donor names or Anonymous and amounts. No donor tax or bank details are stored here.

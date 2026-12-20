@@ -9,20 +9,45 @@ import {
   MapPin,
   X,
   Expand,
+  EyeOff,
   PawPrint,
 } from "lucide-react";
 import { Cat, form, thumbnail } from "./content";
 
-export function Portrait({
-  cat,
-  virtual = false,
-  solo = false,
+/** The one profile layout behind adoption, treatment and surgery pages. */
+export function ProfileView({
+  id,
+  name,
+  subject,
+  images,
+  sensitive = [],
+  back,
+  kicker,
+  heading,
+  identity,
+  location,
+  intro,
+  stories,
+  facts,
+  contacts,
+  after,
 }: {
-  cat: Cat;
-  virtual?: boolean;
-  solo?: boolean;
+  id: string;
+  name: string;
+  subject: string;
+  images: string[];
+  sensitive?: string[];
+  back?: { href: string; label: string };
+  kicker: string;
+  heading: React.ReactNode;
+  identity: (string | undefined)[];
+  location?: string;
+  intro: React.ReactNode;
+  stories?: React.ReactNode;
+  facts: Record<string, string | undefined>;
+  contacts: React.ReactNode;
+  after?: React.ReactNode;
 }) {
-  const images = cat.images?.length ? cat.images : [String(cat.image)];
   const [current, choose] = useState(0);
   const [expanded, expand] = useState(false);
   const viewer = useRef<HTMLDialogElement>(null),
@@ -30,13 +55,8 @@ export function Portrait({
   const touch = useRef<number | null>(null);
   const multi = images.length > 1;
 
-  const group = cat.bondedPair || !!cat.kittenCount;
-  const subject = cat.bondedPair
-    ? "both kittens"
-    : cat.kittenCount
-      ? "the kittens"
-      : cat.name;
-  const ig = cat.instagram?.replace(/^@/, "");
+  const [shown, reveal] = useState(false);
+  const covered = (photo: string) => !shown && sensitive.includes(photo);
   function cycle(step: number) {
     choose((i) => (i + step + images.length) % images.length);
   }
@@ -81,35 +101,47 @@ export function Portrait({
       </button>
     </div>
   );
-  const facts = Object.entries({
-    Vaccinated: cat.vaccinated,
-    Dewormed: cat.dewormed,
-    "Spay / neuter": cat.surgery,
-    "Litter trained": cat.litter,
-  }).filter(([, v]) => v);
   return (
     <div className="wrap portrait">
-      {!solo && (
-        <a className="back" href={virtual ? "#virtual" : "#adopt"}>
+      {back && (
+        <a className="back" href={back.href}>
           <ChevronLeft />
-          All cats
+          {back.label}
         </a>
       )}
       <div className="meet">
         <div className="album">
-          <div className={"stage " + cat.id} {...swipe}>
-            <button
-              className="openImage"
-              aria-label={"Enlarge photo " + (current + 1)}
-              onClick={() => zoom(current)}
-            >
-              <img
-                key={images[current]}
-                src={images[current]}
-                alt={cat.name + " · photo " + (current + 1)}
-              />
-              <Expand size={19} />
-            </button>
+          <div className={"stage " + id} {...swipe}>
+            {!images.length ? (
+              <div className="openImage noPhoto">
+                <PawPrint size={72} aria-label="No photo yet" />
+              </div>
+            ) : covered(images[current]) ? (
+              <button
+                className="openImage veiled"
+                onClick={() => reveal(true)}
+              >
+                <img key={images[current]} src={images[current]} alt="" />
+                <span>
+                  <EyeOff size={26} />
+                  <b>Medical photo</b>
+                  Shows a wound. Tap to view.
+                </span>
+              </button>
+            ) : (
+              <button
+                className="openImage"
+                aria-label={"Enlarge photo " + (current + 1)}
+                onClick={() => zoom(current)}
+              >
+                <img
+                  key={images[current]}
+                  src={images[current]}
+                  alt={name + " · photo " + (current + 1)}
+                />
+                <Expand size={19} />
+              </button>
+            )}
             {controls}
           </div>
           {multi && (
@@ -117,6 +149,7 @@ export function Portrait({
               {images.map((photo, i) => (
                 <button
                   key={photo}
+                  className={covered(photo) ? "veiled" : undefined}
                   aria-pressed={i === current}
                   aria-label={"Show photo " + (i + 1)}
                   onClick={() => choose(i)}
@@ -130,42 +163,173 @@ export function Portrait({
         <div className="introduction">
           <div className="kicker">
             <PawPrint size={17} fill="currentColor" />
-            {cat.bondedPair
-              ? virtual
-                ? "Virtual adoption · Bonded pair"
-                : "Bonded pair · Adopt together"
-              : virtual
-                ? "Virtual adoption"
-                : "Available for adoption"}
+            {kicker}
           </div>
-          <h1>
-            {virtual ? "Sponsor" : "Meet"}{" "}
-            <em>
-              {cat.bondedPair && cat.name === "Ginger kittens"
-                ? "the ginger kittens"
-                : cat.kittenCount
-                  ? "the " + cat.name
-                  : cat.name}
-            </em>
-          </h1>
+          <h1>{heading}</h1>
           <div className="identity">
-            {[
-              cat.age,
-              cat.bondedPair
-                ? "2 kittens"
-                : cat.kittenCount
-                  ? cat.kittenCount + " kittens"
-                  : cat.sex,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            {cat.location && (
+            {identity.filter(Boolean).join(" · ")}
+            {location && (
               <span>
                 <MapPin size={17} />
-                {cat.location}
+                {location}
               </span>
             )}
           </div>
+          {intro}
+        </div>
+      </div>
+      <div className="storyGrid">
+        {stories}
+        <section className="facts">
+          <h2>What we know</h2>
+          <dl>
+            {Object.entries(facts)
+              .filter(([, v]) => v)
+              .map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+          </dl>
+          {contacts}
+        </section>
+      </div>
+      {multi && (
+        <section className="allPhotos">
+          <h2>More of {subject}</h2>
+          <div>
+            {images.map((photo, i) => (
+              <button
+                key={photo}
+                className={covered(photo) ? "veiled" : undefined}
+                aria-label={
+                  covered(photo)
+                    ? "Show medical photo"
+                    : "Enlarge gallery photo " + (i + 1)
+                }
+                onClick={() => (covered(photo) ? reveal(true) : zoom(i))}
+              >
+                <img loading="lazy" src={thumbnail(photo)} alt={name} />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {after}
+      <dialog
+        ref={viewer}
+        onClose={() => expand(false)}
+        aria-label={name + " photos"}
+        onClick={(e) => {
+          if (e.target === viewer.current) viewer.current.close();
+        }}
+        {...swipe}
+      >
+        <div className="viewer">
+          <button
+            className="close"
+            aria-label="Close photos"
+            onClick={() => viewer.current?.close()}
+          >
+            <X />
+          </button>
+          {expanded &&
+            (covered(images[current]) ? (
+              <button className="btn dark" onClick={() => reveal(true)}>
+                <EyeOff size={18} /> Show medical photo
+              </button>
+            ) : (
+              <img src={images[current]} alt={name} className="cat" />
+            ))}
+          <div className="between">
+            <strong>
+              {name} · {current + 1} / {images.length}
+            </strong>
+            <div className="arrows">{controls}</div>
+          </div>
+        </div>
+      </dialog>
+    </div>
+  );
+}
+
+export function Story({ name, text }: { name: string; text: string }) {
+  return (
+    <article>
+      <h2>{name}’s story</h2>
+      {text
+        .split(/\n+/)
+        .filter(Boolean)
+        .map((p, i) => (
+          <p key={i}>{p}</p>
+        ))}
+    </article>
+  );
+}
+
+export function Portrait({
+  cat,
+  virtual = false,
+  solo = false,
+}: {
+  cat: Cat;
+  virtual?: boolean;
+  solo?: boolean;
+}) {
+  const images = (
+    cat.images?.length ? cat.images : [String(cat.image || "")]
+  ).filter(Boolean);
+  const group = cat.bondedPair || !!cat.kittenCount;
+  const subject = cat.bondedPair
+    ? "both kittens"
+    : cat.kittenCount
+      ? "the kittens"
+      : cat.name;
+  const ig = cat.instagram?.replace(/^@/, "");
+  return (
+    <ProfileView
+      id={cat.id}
+      name={cat.name}
+      subject={subject}
+      images={images}
+      back={
+        solo
+          ? undefined
+          : { href: virtual ? "#virtual" : "#adopt", label: "All cats" }
+      }
+      kicker={
+        cat.bondedPair
+          ? virtual
+            ? "Virtual adoption · Bonded pair"
+            : "Bonded pair · Adopt together"
+          : virtual
+            ? "Virtual adoption"
+            : "Available for adoption"
+      }
+      heading={
+        <>
+          {virtual ? "Sponsor" : "Meet"}{" "}
+          <em>
+            {cat.bondedPair && cat.name === "Ginger kittens"
+              ? "the ginger kittens"
+              : cat.kittenCount
+                ? "the " + cat.name
+                : cat.name}
+          </em>
+        </>
+      }
+      identity={[
+        cat.age,
+        cat.bondedPair
+          ? "2 kittens"
+          : cat.kittenCount
+            ? cat.kittenCount + " kittens"
+            : cat.sex,
+      ]}
+      location={cat.location}
+      intro={
+        <>
           {cat.bio && <p>{cat.bio}</p>}
           {virtual && group ? (
             <p>
@@ -218,14 +382,11 @@ export function Portrait({
             <a href={"#cat/" + cat.id} className="other">
               Interested in bringing {subject} home?
             </a>
-          ) : !virtual ? (
-            <a href={"#sponsor/" + cat.id} className="other">
-              Support {subject} through virtual adoption
-            </a>
           ) : null}
-        </div>
-      </div>
-      <div className="storyGrid">
+        </>
+      }
+      stories={
+        <>
         {cat.video && (
           <article className="clip">
             <h2>Meet {cat.name} on video</h2>
@@ -241,41 +402,20 @@ export function Portrait({
             />
           </article>
         )}
-        {cat.story && (
-          <article>
-            <h2>{cat.name}’s story</h2>
-            {cat.story
-              .split(/\n+/)
-              .filter(Boolean)
-              .map((p, i) => (
-                <p key={i}>{p}</p>
-              ))}
-            {cat.id === "ivy" && (
-              <p>
-                <em>— Shivam, Ivy’s rescuer</em>
-              </p>
-            )}
-          </article>
-        )}
-        <section className="facts">
-          <h2>What we know</h2>
-          <dl>
-            {[
-              ...Object.entries({
-                Location: cat.location,
-                Age: cat.age,
-                Sex: cat.sex,
-              }),
-              ...facts,
-            ]
-              .filter(([, v]) => v)
-              .map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-          </dl>
+          {cat.story && <Story name={cat.name} text={cat.story} />}
+        </>
+      }
+      facts={{
+        Location: cat.location,
+        Age: cat.age,
+        Sex: cat.sex,
+        Vaccinated: cat.vaccinated,
+        Dewormed: cat.dewormed,
+        "Spay / neuter": cat.surgery,
+        "Litter trained": cat.litter,
+      }}
+      contacts={
+        <>
           {[
             [cat.contactName ?? "Shivam", cat.contact],
             [cat.secondName, cat.secondPhone],
@@ -320,57 +460,15 @@ export function Portrait({
               Instagram · @{ig}
             </a>
           )}
-        </section>
-      </div>
-      {multi && (
-        <section className="allPhotos">
-          <h2>More of {subject}</h2>
-          <div>
-            {images.map((photo, i) => (
-              <button
-                key={photo}
-                aria-label={"Enlarge gallery photo " + (i + 1)}
-                onClick={() => zoom(i)}
-              >
-                <img loading="lazy" src={thumbnail(photo)} alt={cat.name} />
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-      {!virtual && (
-        <a href="#process" className="under">
-          How adoption works
-        </a>
-      )}
-      <dialog
-        ref={viewer}
-        onClose={() => expand(false)}
-        aria-label={cat.name + " photos"}
-        onClick={(e) => {
-          if (e.target === viewer.current) viewer.current.close();
-        }}
-        {...swipe}
-      >
-        <div className="viewer">
-          <button
-            className="close"
-            aria-label="Close photos"
-            onClick={() => viewer.current?.close()}
-          >
-            <X />
-          </button>
-          {expanded && (
-            <img src={images[current]} alt={cat.name} className="cat" />
-          )}
-          <div className="between">
-            <strong>
-              {cat.name} · {current + 1} / {images.length}
-            </strong>
-            <div className="arrows">{controls}</div>
-          </div>
-        </div>
-      </dialog>
-    </div>
+        </>
+      }
+      after={
+        !virtual && (
+          <a href="#process" className="under">
+            How adoption works
+          </a>
+        )
+      }
+    />
   );
 }

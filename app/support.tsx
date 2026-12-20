@@ -1,56 +1,38 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Check, Copy, Heart, QrCode, ShoppingBag } from "lucide-react";
-import { Cat, surgerySponsorship, wish } from "./content";
+import { Copy, QrCode } from "lucide-react";
+import { Case, Cat, sponsored, surgerySponsorship } from "./content";
 const upi = "catadoptdelhi@ptaxis";
 export const money = (n: number) =>
   "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
-export function Progress({ cat }: { cat: Cat }) {
-  const [fund, set] = useState<{
-    total: number;
-    donors: { name: string; amount: number }[];
-  }>({ total: 0, donors: [] });
-  const [failed, error] = useState(false);
-  const [tracking, track] = useState(false);
+/** How much of a bill is paid, with recent online donors once Razorpay is on. */
+export function Funding({ item }: { item: Case }) {
+  const [donors, set] = useState<{ name: string; amount: number }[]>([]);
   useEffect(() => {
-    async function load() {
-      try {
-        let r = await fetch("/api/payments?case=" + encodeURIComponent(cat.id));
-        if (!r.ok) throw Error();
-        set(await r.json());
-        error(false);
-      } catch {
-        error(true);
-      }
-    }
-    let active = true;
-    const check = () => {
-      fetch("/api/payments")
-        .then((r) => r.json())
-        .then((r: any) => {
-          if (active && r.enabled) {
-            track(true);
-            load();
-          }
-        })
-        .catch(() => {});
-    };
-    check();
-    const t = setInterval(check, 30000);
+    if (!item.online) return;
+    let live = true;
+    fetch("/api/payments?case=" + encodeURIComponent(item.id))
+      .then((r) => r.json())
+      .then((r: any) => {
+        if (live && Array.isArray(r.donors)) set(r.donors);
+      })
+      .catch(() => {});
     return () => {
-      active = false;
-      clearInterval(t);
+      live = false;
     };
-  }, [cat]);
-  if (!tracking) return <p>Fundraising goal · {money(cat.goal || 0)}</p>;
-  if (failed) return <p>Totals temporarily unavailable.</p>;
+  }, [item]);
+  if (!item.total) return null;
   return (
     <div className="progress">
-      <progress max={cat.goal} value={fund.total} />
+      <progress
+        max={item.total}
+        value={item.covered}
+        aria-label="Amount covered"
+      />
       <b>
-        {money(fund.total)} of {money(cat.goal || 0)} via Razorpay
+        {money(item.covered)} covered of {money(item.total)}
       </b>
-      {fund.donors.map((d, i) => (
+      {donors.map((d, i) => (
         <div className="between" key={i}>
           {d.name}
           <span>{money(d.amount)}</span>
@@ -109,12 +91,21 @@ export function UPI({ total, purpose }: { total: number; purpose: string }) {
     </div>
   );
 }
-export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
-  const virtual = cat?.status === "virtual" || cat?.status === "adopt",
-    fixed = surgery || virtual;
+export function Donate({
+  cat,
+  bill,
+  surgery,
+}: {
+  cat?: Cat;
+  bill?: Case;
+  surgery: boolean;
+}) {
+  const virtual = !!cat && sponsored(cat),
+    fixed = surgery || virtual,
+    limit = bill ? Math.min(100000, bill.total - bill.covered) : 100000;
   const [monthly, month] = useState(false),
     [amount, change] = useState(
-      surgery ? String(surgerySponsorship) : virtual ? "3000" : "250",
+      surgery ? String(surgerySponsorship) : virtual ? "3000" : bill ? String(limit) : "250",
     ),
     [cover, tick] = useState(false),
     [gateway, method] = useState(false),
@@ -125,12 +116,10 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
   const base = Number(amount),
     fee = cover && gateway ? Math.round(base * 3) / 100 : 0,
     total = base + fee,
-    valid = Number.isInteger(base) && base >= 1 && base <= 100000;
+    valid = Number.isInteger(base) && base >= 1 && base <= limit;
   const purpose = surgery
     ? "Spay or neuter"
-    : cat
-      ? cat.name
-      : "General rescue";
+    : (cat?.name ?? bill?.name ?? "General rescue");
   useEffect(() => {
     fetch("/api/payments")
       .then((r) => r.json())
@@ -157,7 +146,7 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
           base,
           cover,
           monthly,
-          id: cat?.id || (surgery ? "surgery" : "general"),
+          id: cat?.id || bill?.id || (surgery ? "surgery" : "general"),
           name,
         }),
       });
@@ -191,7 +180,7 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
                 : cat?.kittenCount
                   ? "Sponsor the kittens"
                   : "Sponsor " + purpose
-              : cat
+              : bill
                 ? "Help " + purpose
                 : "Help a cat today."}
         </h1>
@@ -206,15 +195,21 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
                     cat.kittenCount +
                     " kittens."
                   : "One month of sponsorship covers food, litter and everyday care."
-              : cat
-                ? cat.bio
+              : bill
+                ? money(limit) + " is still needed for this vet bill."
                 : "Your gift helps Shivam pay for food, litter and vet visits for rescued cats in Delhi."}
         </p>
-        {cat?.goal && <Progress cat={cat} />}
+        {bill && <Funding item={bill} />}
         <img
           className="giftPhoto"
-          alt={cat ? cat.name : "An adopted kitten tucked into a blanket"}
-          src={cat ? String(cat.image) : "/8.jpg"}
+          alt={
+            cat?.image
+              ? cat.name
+              : bill?.images[0]
+                ? bill.name
+                : "An adopted kitten tucked into a blanket"
+          }
+          src={String(cat?.image || bill?.images[0] || "/8.jpg")}
         />
         <div className="links">
           <a href="#options">Other ways to help</a>
@@ -222,7 +217,7 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
       </div>
       <div className="checkout">
         <h3>{fixed ? purpose : "Choose your gift"}</h3>
-        {ready && !surgery && (!cat || virtual) && (
+        {ready && !surgery && !bill && (
           <div className="switch">
             {["One-time", "Monthly"].map((v, i) => (
               <button
@@ -241,7 +236,8 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
         )}
         {!fixed && (
           <>
-            <div className="switch amounts">
+            {!bill && (
+              <div className="switch amounts">
               {[250, 500, 1000, 5000].map((n) => (
                 <button
                   key={n}
@@ -251,7 +247,8 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
                   {money(n)}
                 </button>
               ))}
-            </div>
+              </div>
+            )}
             <label>
               Amount in rupees
               <input
@@ -262,7 +259,7 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
                 }}
               />
             </label>
-            {!valid && <p>Enter a whole amount from ₹1 to ₹1,00,000.</p>}
+            {!valid && <p>Enter a whole amount from ₹1 to {money(limit)}.</p>}
           </>
         )}
         {ready && !monthly && (
@@ -293,7 +290,7 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
               I’ll cover the 3% processing fee
               {valid ? " (" + money(base * 0.03) + ")" : ""}
             </label>
-            {cat?.goal && (
+            {bill && (
               <label>
                 Public donor name (optional)
                 <input
@@ -311,6 +308,9 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
           {monthly ? "Monthly donation" : "One-time donation"}{" "}
           <b>{valid ? money(total) + (monthly ? " / month" : "") : "—"}</b>
         </div>
+        {bill && (
+          <p>Shivam updates the balance after checking each UPI payment.</p>
+        )}
         {gateway ? (
           <>
             {monthly && (
@@ -338,7 +338,9 @@ export function Donate({ cat, surgery }: { cat?: Cat; surgery: boolean }) {
             {msg && <p role="status">{msg}</p>}
           </>
         ) : (
-          valid && <UPI key={total} total={total} purpose={purpose} />
+          valid && (
+            <UPI key={total} total={total} purpose={purpose} />
+          )
         )}
       </div>
     </div>

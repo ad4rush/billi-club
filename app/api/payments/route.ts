@@ -1,17 +1,27 @@
 import { initialCats } from "../cats/profiles";
+import { findCase, pledged } from "../cases/route";
 import { surgerySponsorship } from "../../content";
 import { env } from "cloudflare:workers";
-async function category(id: string) {
-  if (
-    typeof id !== "string" ||
-    !(id.length === 36 || initialCats.some((c) => c.id === id))
-  )
-    return null;
+/** What a gift can go towards. “due” is the most a bill can still take. */
+async function purpose(id: unknown) {
+  if (typeof id !== "string" || !id || id.length > 60) return null;
+  const bill = await findCase(id);
+  if (bill) {
+    if (!bill.published) return null;
+    const { total, covered } = bill.record;
+    const due = total - covered - ((await pledged())[id] ?? 0);
+    return { kind: "case" as const, due };
+  }
+  const first = initialCats.find((c) => c.id === id);
   const entry = await cfg.DB.prepare("SELECT profile FROM cats WHERE id=?")
     .bind(id)
     .first<string>("profile");
-  const p = entry ? JSON.parse(entry) : initialCats.find((c) => c.id === id);
-  return p?.status === "adopt" ? "virtual" : (p?.status ?? null);
+  const cat = entry ? JSON.parse(entry) : first;
+  const virtual =
+    cat?.virtual ?? (first && "virtual" in first && first.virtual);
+  return cat?.status === "virtual" || (cat?.status === "adopt" && virtual)
+    ? { kind: "virtual" as const, due: 0 }
+    : null;
 }
 type Config = {
   DB: D1Database;
@@ -31,7 +41,7 @@ const enabled = () =>
 export async function GET(request: Request) {
   const id = new URL(request.url).searchParams.get("case");
   if (!id) return json({ enabled: enabled() });
-  if ((await category(id)) !== "treatment") return json({}, 404);
+  if ((await purpose(id))?.kind !== "case") return json({}, 404);
   const from = " FROM pledges WHERE campaign=? AND confirmed_at IS NOT NULL";
   const total = await cfg.DB.prepare(
     "SELECT COALESCE(SUM(amount),0) AS total" + from,
@@ -112,12 +122,12 @@ export async function POST(request: Request) {
     return json({}, 400);
   }
   const { id, monthly, base, cover, name } = input || {};
-  const status = await category(id);
+  const target = await purpose(id);
   const valid =
     id === "general" ||
     (id === "surgery" && !monthly && base === surgerySponsorship) ||
-    (status === "virtual" && base === 3000) ||
-    (status === "treatment" && !monthly);
+    (target?.kind === "virtual" && base === 3000) ||
+    (target?.kind === "case" && !monthly && base <= target.due);
   if (
     !valid ||
     !Number.isInteger(base) ||
@@ -153,7 +163,7 @@ export async function POST(request: Request) {
       receipt: crypto.randomUUID(),
       notes,
     });
-    if (status === "treatment")
+    if (target?.kind === "case")
       await cfg.DB.prepare(
         "INSERT INTO pledges(reference,campaign,display_name,amount,total_paise) VALUES(?,?,?,?,?)",
       )

@@ -25,24 +25,28 @@ import {
   form,
   photos,
   position,
+  sponsored,
+  Case,
   Cat,
   guides,
   wish,
 } from "./content";
 import { memories, Timeline, Source } from "./timeline";
 import { Portrait } from "./portrait";
-import { Surgeries } from "./surgeries";
-import { Editor } from "./editor";
-import { Donate, Progress } from "./support";
-const Catalog = React.createContext<{
+import { CaseList, CaseProfile } from "./cases";
+import { Manage } from "./manage";
+import { Donate } from "./support";
+import { coordsFor } from "./areas";
+type Listings = {
   profiles: Cat[];
+  /** null when the records could not be loaded */
+  cases: Case[] | null;
   editor: boolean;
   signedIn?: boolean;
   cloudflare?: boolean;
-}>({
-  profiles: [],
-  editor: false,
-});
+};
+const nothing: Listings = { profiles: [], cases: null, editor: false };
+const Catalog = React.createContext(nothing);
 function Logo() {
   return (
     <a className="logo" href="#home">
@@ -84,8 +88,9 @@ function Header({ route }: { route: string }) {
         <nav className={open ? "show" : ""}>
           {[
             ["adopt", "Adopt & foster"],
-            ["happy", "Happy tails"],
+            ["treatment", "Treatment"],
             ["surgery", "Surgeries"],
+            ["happy", "Happy tails"],
             ["options", "Ways to help"],
             ["about", "Our story"],
             ["care", "Cat care"],
@@ -314,12 +319,12 @@ function Options() {
           [
             "surgery",
             "Sponsor a surgery",
-            "View spay and neuter bills or help cover a surgery.",
+            "See surgery bills or help cover the next one.",
           ],
           [
             "treatment",
-            "Treatment funds",
-            "See open appeals for veterinary care.",
+            "Help with treatment",
+            "See the cats, dogs and other animals at the vet now.",
           ],
         ].map(([url, label, desc]) => (
           <a key={url} href={"#" + url}>
@@ -670,39 +675,57 @@ function distance(a: number[], b: number[]) {
     )
   );
 }
+function VirtualLink() {
+  return (
+    <p className="virtualLink">
+      Can’t bring a cat home?{" "}
+      <a className="under" href="#virtual">
+        Adopt one virtually
+      </a>{" "}
+      for ₹3,000 a month.
+    </p>
+  );
+}
 function Listing({ kind }: { kind: string }) {
   const [place, set] = useState(""),
     [coords, loc] = useState<number[]>(),
     [msg, tell] = useState("");
   const regular = kind === "adopt",
     virtual = kind === "virtual";
-  const group = React.useContext(Catalog).profiles.filter(
-    (c) => c.status === kind || (virtual && c.status === "adopt"),
+  const group = React.useContext(Catalog).profiles.filter((c) =>
+    virtual ? sponsored(c) : c.status === "adopt",
   );
-  const shown = group.filter((c) =>
-    coords
-      ? c.coords && distance(coords, c.coords) <= 10
-      : !place || place === c.location,
-  );
-  if (group.length === 1 && (regular || virtual))
-    return <Portrait key={group[0].id} cat={group[0]} virtual={virtual} solo />;
+  const away = (c: Cat) => {
+    const centre = c.coords ?? coordsFor(c.location);
+    return coords && centre ? distance(coords, centre) : Infinity;
+  };
+  const shown = coords
+    ? group
+        .filter((c) => away(c) <= 10)
+        .sort((a, b) => away(a) - away(b))
+    : group.filter((c) => !place || place === c.location);
+  if (group.length === 1)
+    return (
+      <>
+        {regular && (
+          <div className="wrap">
+            <VirtualLink />
+          </div>
+        )}
+        <Portrait key={group[0].id} cat={group[0]} virtual={virtual} solo />
+      </>
+    );
   if (!group.length)
     return (
       <div className="wrap block split empty">
         <div>
           <h1>
-            {regular
-              ? "Welcome a cat"
-              : virtual
-                ? "Virtual adoption"
-                : "Treatment funds"}
+            {regular ? "Welcome a cat" : "Virtual adoption"}
           </h1>
           <p>
             {regular
               ? "Adoption is completely free. No fee or donation is required. Tell us about your home and we’ll help you find a match in Delhi."
-              : virtual
-                ? "Virtual adoption is a sponsorship of ₹3,000 a month for meals, litter and daily care. Bringing a cat home is free. Email Shivam to find a match and arrange support."
-                : "There are no open appeals right now. You can still help cover routine vet visits with a gift to the rescue."}
+              : "Virtual adoption is a sponsorship of ₹3,000 a month for meals, litter and daily care. Bringing a cat home is free. Email Shivam to find a match and arrange support."}
           </p>
           {regular ? (
             <>
@@ -714,20 +737,16 @@ function Listing({ kind }: { kind: string }) {
                 How adoption works
               </a>
             </>
-          ) : virtual ? (
+          ) : (
             <a
               className="btn orange"
               href="mailto:catadoptdelhi@gmail.com?subject=Virtual%20adoption"
             >
               Ask about sponsorship
             </a>
-          ) : (
-            <a href="#donate" className="btn orange">
-              Support the rescue
-            </a>
           )}
         </div>
-        <Photo id={regular ? 8 : virtual ? 2 : 5} />
+        <Photo id={regular ? 8 : 2} />
       </div>
     );
   function near() {
@@ -753,21 +772,12 @@ function Listing({ kind }: { kind: string }) {
   }
   return (
     <div className="wrap block">
-      <Title
-        title={
-          regular
-            ? "Adopt a cat"
-            : virtual
-              ? "Virtual adoption"
-              : "Treatment fundraisers"
-        }
-      >
+      <Title title={regular ? "Adopt a cat" : "Virtual adoption"}>
         {regular
           ? "Adoption is completely free. Pick a cat to see their photos, care details and who to contact."
-          : virtual
-            ? "Sponsor one cat for ₹3,000 a month. A foster family provides the home. You help with meals, litter and everyday care."
-            : "Follow a rescue’s veterinary care and help cover the bill."}
+          : "Sponsor one cat for ₹3,000 a month. A foster family provides the home. You help with meals, litter and everyday care."}
       </Title>
+      {regular && <VirtualLink />}
       {virtual && <Instagram />}
       {regular && (
         <div className="filters">
@@ -787,7 +797,7 @@ function Listing({ kind }: { kind: string }) {
               ),
             )}
           </select>
-          {group.every((c) => c.coords) && (
+          {group.some((c) => c.coords ?? coordsFor(c.location)) && (
             <button
               disabled={msg.startsWith("Checking")}
               className={"btn small " + (coords ? "dark" : "outline")}
@@ -795,7 +805,7 @@ function Listing({ kind }: { kind: string }) {
               onClick={near}
             >
               <LocateFixed size={18} />
-              Within 10 km
+              Near me (10 km)
             </button>
           )}
           <a href="#process" className="under">
@@ -807,16 +817,14 @@ function Listing({ kind }: { kind: string }) {
       {msg && <p role="status">{msg}</p>}
       <div
         className={
-          "grid routes " +
-          (regular || virtual ? "roster " : "") +
-          (group.length === 2 ? "pair" : "")
+          "grid routes roster" + (group.length === 2 ? " pair" : "")
         }
       >
         {shown.map((c) => (
           <a href={(virtual ? "#sponsor/" : "#cat/") + c.id} key={c.id}>
             <div className={"cardImage " + c.id}>
               <Photo id={c.image} preview />
-              {(regular || virtual) && c.images && c.images.length > 1 && (
+              {c.images && c.images.length > 1 && (
                 <span>
                   <Camera size={16} />
                   {c.images.length}
@@ -837,27 +845,24 @@ function Listing({ kind }: { kind: string }) {
                 .filter(Boolean)
                 .join(" · ")}
               {c.location && <span className="cardLocation">{c.location}</span>}
-              {coords && c.coords
-                ? " · " + distance(coords, c.coords).toFixed(1) + " km"
-                : ""}
+              {coords ? "About " + Math.round(away(c)) + " km away" : ""}
             </p>
-            {(regular || virtual) && (
-              <span className="meetLink">
-                {c.bondedPair
-                  ? virtual
-                    ? "Sponsor both kittens"
-                    : "Meet both kittens"
-                  : (virtual ? "Sponsor " : "Meet ") +
-                    (c.kittenCount ? "the kittens" : c.name)}
-              </span>
-            )}
-            {c.goal && <Progress cat={c} />}
+            <span className="meetLink">
+              {c.bondedPair
+                ? virtual
+                  ? "Sponsor both kittens"
+                  : "Meet both kittens"
+                : (virtual ? "Sponsor " : "Meet ") +
+                  (c.kittenCount ? "the kittens" : c.name)}
+            </span>
           </a>
         ))}
       </div>
       {!shown.length && (
         <p>
-          No matches right now.{" "}
+          {coords
+            ? "No cats within 10 km of you right now."
+            : "No matches right now."}{" "}
           {regular && (
             <button
               className="under"
@@ -866,47 +871,12 @@ function Listing({ kind }: { kind: string }) {
                 loc(undefined);
               }}
             >
-              Show all neighbourhoods
+              Show all cats
             </button>
           )}
         </p>
       )}
       {regular && <Steps />}
-    </div>
-  );
-}
-function Profile({ c }: { c: Cat }) {
-  return (
-    <div className="wrap block">
-      <a className="back" href={"#" + c.status}>
-        <ChevronLeft size={17} /> All fundraisers
-      </a>
-      <div className="split">
-        <Photo id={c.image} />
-        <div>
-          <h1>{c.name}</h1>
-          <p>{c.bio}</p>
-          <dl>
-            {Object.entries({
-              Age: c.age,
-              Sex: c.sex,
-              Location: c.location,
-              Vaccination: c.vaccinated,
-              "Spay / neuter": c.surgery,
-              Contact: c.contact,
-            }).map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
-          <Progress cat={c} />
-          <a className="btn orange" href={"#donate/" + c.id}>
-            Support treatment
-          </a>
-        </div>
-      </div>
     </div>
   );
 }
@@ -967,9 +937,9 @@ function Info({ route }: { route: string }) {
     <div className="wrap block split">
       {route === "about" ? (
         <img
-          src="/sofa-cat.jpg"
-          className="cat"
-          alt="A calico cat resting on a brown sofa"
+          src="/shivam.jpg"
+          className="cat founder"
+          alt="Shivam, who runs Billi Club"
         />
       ) : (
         <Photo id={id} />
@@ -1010,7 +980,9 @@ function Care() {
   );
 }
 function Page({ route, id }: { route: string; id: string }) {
-  const { profiles, editor, signedIn, cloudflare } = React.useContext(Catalog);
+  const { profiles, cases, editor, signedIn, cloudflare } =
+    React.useContext(Catalog);
+  const item = cases?.find((c) => c.id === id);
   const cat = profiles.find(
     (c) => c.id === id && c.status !== "adopted" && c.status !== "hidden",
   );
@@ -1048,23 +1020,25 @@ function Page({ route, id }: { route: string; id: string }) {
       );
     case "options":
       return <Options />;
+    case "treatment":
     case "surgery":
-      return <Surgeries />;
-    case "records":
+      return <CaseList section={route} cases={cases} />;
+    case "case":
+      return item ? (
+        <CaseProfile item={item} />
+      ) : (
+        <CaseList section="treatment" cases={cases} />
+      );
     case "manage":
-      return editor ? (
-        route === "records" ? (
-          <Surgeries manage />
-        ) : (
-          <Editor profiles={profiles} />
-        )
+      return editor && cases ? (
+        <Manage tab={id} cats={profiles} cases={cases} />
       ) : (
         <div className="wrap block">
-          <h1>Manage cats</h1>
+          <h1>Manage listings</h1>
           <p>
             {signedIn
               ? "This account can’t manage listings. Switch to an authorised account."
-              : "Sign in with your authorised account to manage cats and fundraisers."}
+              : "Sign in with your authorised account to manage adoption, treatment and surgery listings."}
           </p>
           <div className="actions">
             <a
@@ -1091,18 +1065,19 @@ function Page({ route, id }: { route: string; id: string }) {
       );
     case "adopt":
     case "virtual":
-    case "treatment":
       return <Listing kind={route} />;
     case "sponsor":
-      return cat && (cat.status === "adopt" || cat.status === "virtual") ? (
+      return cat && sponsored(cat) ? (
         <Portrait cat={cat} virtual />
       ) : (
         <Listing kind="virtual" />
       );
     case "cat":
-      if (cat && (cat.status === "adopt" || cat.status === "virtual"))
-        return <Portrait cat={cat} virtual={cat.status === "virtual"} />;
-      return cat ? <Profile c={cat} /> : <Listing kind="adopt" />;
+      return cat ? (
+        <Portrait cat={cat} virtual={cat.status === "virtual"} />
+      ) : (
+        <Listing kind="adopt" />
+      );
     case "process":
       return (
         <div className="wrap narrow block">
@@ -1110,10 +1085,20 @@ function Page({ route, id }: { route: string; id: string }) {
         </div>
       );
     case "donate":
-      return id && id !== "surgery" && !cat ? (
-        <div className="wrap block">This appeal is unavailable.</div>
-      ) : (
-        <Donate cat={cat} surgery={id === "surgery"} />
+      if (!id || id === "surgery") return <Donate surgery={!!id} />;
+      if (cat && sponsored(cat)) return <Donate cat={cat} surgery={false} />;
+      if (item?.published && item.covered < item.total)
+        return <Donate bill={item} surgery={false} />;
+      return (
+        <div className="wrap block narrow">
+          <h1>This one is taken care of</h1>
+          <p>This listing doesn’t need donations right now.</p>
+          <div className="actions">
+            <a className="btn orange" href="#donate">
+              Help another animal
+            </a>
+          </div>
+        </div>
       );
     case "happy":
       return <Gallery all />;
@@ -1134,20 +1119,20 @@ function Page({ route, id }: { route: string; id: string }) {
   }
 }
 export default function App() {
-  const [catalog, update] = useState<{
-    profiles: Cat[];
-    editor: boolean;
-    signedIn?: boolean;
-    cloudflare?: boolean;
-  } | null>(null);
+  const [catalog, update] = useState<Listings | null>(null);
   useEffect(() => {
-    fetch("/api/cats")
-      .then((r) => r.json())
-      .then((data: any) => {
-        if (Array.isArray(data.profiles)) update(data);
-        else throw Error();
-      })
-      .catch(() => update({ profiles: [], editor: false }));
+    const load = (url: string) =>
+      fetch(url)
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+    Promise.all([load("/api/cats"), load("/api/cases")]).then(
+      ([cats, cases]: any[]) =>
+        update({
+          ...nothing,
+          ...(Array.isArray(cats?.profiles) ? cats : {}),
+          cases: Array.isArray(cases) ? cases : null,
+        }),
+    );
   }, []);
   const [hash, set] = useState("");
   useEffect(() => {
@@ -1166,11 +1151,11 @@ export default function App() {
     <>
       <Header route={route} />
       <main key={hash}>
-        <Catalog.Provider value={catalog || { profiles: [], editor: false }}>
+        <Catalog.Provider value={catalog || nothing}>
           {!hash ||
           (!catalog &&
             (id ||
-              ["manage", "records", "adopt", "virtual", "treatment"].includes(
+              ["manage", "adopt", "virtual", "treatment", "surgery"].includes(
                 route,
               ))) ? (
             <div className="wrap block">Loading…</div>
@@ -1186,7 +1171,7 @@ export default function App() {
             <p>Independent cat rescue in Delhi</p>
             <Instagram />
             <a href="#manage">
-              {catalog?.editor ? "Manage cats" : "Admin sign in"}
+              {catalog?.editor ? "Manage listings" : "Admin sign in"}
             </a>
           </div>
           <div>
@@ -1196,7 +1181,8 @@ export default function App() {
           </div>
           <div>
             <a href="#options">Ways to help</a>
-            <a href="#surgery">Surgery records</a>
+            <a href="#treatment">Treatment</a>
+            <a href="#surgery">Surgeries</a>
             <a href="#supplies">Wishlist</a>
             <a href="#donate">Donate</a>
           </div>

@@ -1,6 +1,6 @@
 export function thumbnail(id: number | string) {
   const file = typeof id === "number" ? "/" + id + ".jpg" : id;
-  if (file.startsWith("/api/cats?")) return file + "&preview=1";
+  if (file.startsWith("/api/")) return file + "&preview=1";
   return "/previews" + file.replace(/\.[^.]+$/, ".webp");
 }
 export const surgerySponsorship = 5000;
@@ -75,8 +75,36 @@ export type Cat = {
   kittenCount?: number;
   bondedPair?: boolean;
   whatsappOnly?: boolean;
-  status: "adopt" | "virtual" | "adopted" | "hidden" | "treatment";
-  goal?: number;
+  status: "adopt" | "virtual" | "adopted" | "hidden";
+  virtual?: boolean;
+};
+/** Virtual adoption is chosen per cat. It doesn’t follow from being adoptable. */
+export const sponsored = (c: Cat) =>
+  c.status === "virtual" || (c.status === "adopt" && !!c.virtual);
+export type Section = "treatment" | "surgery";
+export type Case = {
+  id: string;
+  section: Section;
+  name: string;
+  animal: "cat" | "dog" | "other";
+  sex?: string;
+  age?: string;
+  area?: string;
+  condition?: string;
+  clinic?: string;
+  progress?: string;
+  date?: string;
+  bio?: string;
+  story?: string;
+  total: number;
+  covered: number;
+  online: number;
+  images: string[];
+  sensitive: string[];
+  bill: string;
+  shareBill: boolean;
+  published: boolean;
+  edited: number;
 };
 export const adoptedPhotos = adopted;
 export const guides = [

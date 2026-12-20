@@ -11,6 +11,7 @@ export const ivy = {
   contact: "+91 84482 81925",
   instagram: "catadoptdelhi",
   status: "adopt",
+  virtual: true,
   bio: "Ivy makes friends with people and other cats. She’s looking for a family who’ll give her a home for good.",
   story:
     "Ivy and her four siblings were barely two months old when I rescued them in North Delhi. An elderly man was about to leave them in a park.\n\nAll four of her siblings found homes. Ivy did too, but her adopter later changed his mind and handed her over to a security guard.\n\nWe managed to get her back. Now I’m looking for a family who’ll love her and never give up on her.",
@@ -57,6 +58,7 @@ export const cheeku = {
   whatsappOnly: true,
   instagram: "catadoptdelhi",
   status: "adopt",
+  virtual: true,
   bio: "Cheeku is a young tabby with a striped coat and bright green eyes. He’s looking for a home in Delhi. Message Shivam on WhatsApp to ask about meeting him.",
   images: Array.from({ length: 11 }, (_, i) => "/cheeku/" + (i + 1) + ".jpg"),
 };
