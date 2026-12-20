@@ -12,7 +12,7 @@ npx wrangler d1 migrations apply DB --remote --config dist/server/cloudflare.jso
 npx wrangler deploy --config dist/server/cloudflare.json
 ```
 
-These values are identifiers, not passwords. Admin sign-in is the Access application "Billi Club admin" on `/admin`. To add an admin, add the email both there and in `app/api/auth.ts`. The sections below record the original setup.
+These values are identifiers, not passwords. Admin sign-in is the Access application "Cat Adopt Delhi admin" on `/admin`. To add an admin, add the email both there and in `app/api/auth.ts`. The sections below record the original setup.
 
 The standalone build uses the same Worker, D1 tables, photos and Happy Tails archive. Initial cat profiles and the four supplied bills travel with the code. New edits live in D1. All new photos and bills live in a private R2 bucket.
 
